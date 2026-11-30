@@ -3,13 +3,14 @@ tool: one search box, a results list, a preview of the matching passages."""
 import json
 import os
 import queue
+import re
 import sqlite3
 import subprocess
 import sys
 import threading
 import time
 import tkinter as tk
-from tkinter import filedialog, messagebox, ttk
+from tkinter import filedialog, font as tkfont, messagebox, ttk
 
 from . import __version__
 from . import search as se
@@ -48,6 +49,10 @@ ALL_PLACES = "כל התיקיות"
 ALL_TYPES = "כל הסוגים"
 TYPE_COLORS = {"Word": "#1a4fa0", "PDF": "#a01a1a", "Excel": "#1a7a3a",
                "PowerPoint": "#b8560f", "דואר": "#6a3fa0"}
+
+
+_WORDS_RE = re.compile(r"\S+\s*|\s+")
+_HEB_RE = re.compile("[\u05D0-\u05EA]")
 
 
 def single_instance():
@@ -263,9 +268,14 @@ class App:
         self.snip.configure(yscrollcommand=sb.set)
         sb.pack(side="left", fill="y")
         self.snip.pack(side="right", fill="both", expand=True)
-        self.snip.tag_configure("p", justify="right", spacing1=4, spacing3=8,
-                                lmargin1=4, rmargin=4)
-        self.snip.tag_configure("hit", background="#ffe066", font=(fam, 11, "bold"))
+        self.snip.configure(wrap="none")  # lines are wrapped in _wrap_segments
+        self.font_norm = tkfont.Font(family=fam, size=11)
+        self.font_bold = tkfont.Font(family=fam, size=11, weight="bold")
+        self.snip.tag_configure("p", justify="right", font=self.font_norm,
+                                lmargin1=4, rmargin=4, spacing1=2)
+        self.snip.tag_configure("gap", font=(fam, 4))
+        self.snip.bind("<Configure>", self._on_snip_resize)
+        self.snip.tag_configure("hit", background="#ffe066", font=self.font_bold)
         self.snip.tag_configure("sep", foreground="#999999", justify="center")
         self.snip.configure(state="disabled")
         if self.show_preview.get():
@@ -794,21 +804,63 @@ class App:
         text, starts, ends = load_file_text(self.con, r.file_id)
         snippets = se.make_snippets(text, starts, ends, r.matches)
         self.snip.configure(state="normal")
+        width = max(200, self.snip.winfo_width() - 40)
         for n, (s, hls) in enumerate(snippets):
             if n:
                 self.snip.insert("end", "• • •\n", "sep")
             s = s.replace("\r", " ").replace("\n", " ").replace("\t", " ")
-            pos = 0
-            for a, b in sorted(hls):
-                if a < pos:
-                    continue
-                self.snip.insert("end", s[pos:a], "p")
-                self.snip.insert("end", s[a:b], ("p", "hit"))
-                pos = b
-            self.snip.insert("end", s[pos:] + "\n", "p")
+            for line in self._wrap_segments(s, hls, width):
+                for chunk, hit in line:
+                    self.snip.insert("end", chunk, ("p", "hit") if hit else "p")
+                self.snip.insert("end", "\n", "p")
+            self.snip.insert("end", "\n", "gap")
         if len(r.matches) >= se.MAX_MATCHES_PER_FILE or len(snippets) >= 60:
             self.snip.insert("end", "(מוצגות ההתאמות הראשונות בלבד)\n", "sep")
         self.snip.configure(state="disabled")
+
+    def _wrap_segments(self, s, hls, width):
+        """Tk draws the pieces of a line (normal / highlighted) from left to
+        right and does not reorder them for Hebrew. So we wrap the lines
+        ourselves and, for Hebrew lines, hand Tk the pieces in reverse order.
+        Returns a list of lines; each line is a list of (text, is_hit)."""
+        tokens, pos = [], 0   # (text, is_hit), split into words
+        for a, b in sorted(hls):
+            if a < pos:
+                continue
+            tokens += [(w, False) for w in _WORDS_RE.findall(s[pos:a])]
+            tokens.append((s[a:b], True))
+            pos = b
+        tokens += [(w, False) for w in _WORDS_RE.findall(s[pos:])]
+        lines, cur, cur_w = [], [], 0
+        for text, hit in tokens:
+            w = (self.font_bold if hit else self.font_norm).measure(text)
+            if cur and cur_w + w > width:
+                lines.append(cur)
+                cur, cur_w = [], 0
+            cur.append((text, hit))
+            cur_w += w
+        if cur:
+            lines.append(cur)
+        out = []
+        for line in lines:
+            chunks = []
+            for text, hit in line:  # join neighbours of the same kind
+                if chunks and chunks[-1][1] == hit and not hit:
+                    chunks[-1] = (chunks[-1][0] + text, hit)
+                else:
+                    chunks.append((text, hit))
+            if _HEB_RE.search("".join(t for t, _ in chunks)):
+                chunks.reverse()
+            out.append(chunks)
+        return out
+
+    def _on_snip_resize(self, event):
+        if abs(event.width - getattr(self, "_snip_w", 0)) < 30:
+            return
+        self._snip_w = event.width
+        if getattr(self, "_resize_job", None):
+            self.root.after_cancel(self._resize_job)
+        self._resize_job = self.root.after(250, self.on_select)
 
     def open_selected(self, folder=False):
         r = self.selected_result()
