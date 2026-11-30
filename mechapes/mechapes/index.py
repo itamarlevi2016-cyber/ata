@@ -312,6 +312,15 @@ class Indexer:
 
         result = {"indexed": 0, "removed": removed, "errors": 0,
                   "offline": offline, "cloud": cloud_total, "cancelled": False}
+        # Read the user's own documents first (Desktop, Documents, Downloads),
+        # so that searching is useful long before a whole drive is finished.
+        def priority(item):
+            p = item[1].lower()
+            if "\\users\\" not in p and "/home/" not in p:
+                return 2
+            return 0 if any(k in p for k in ("desktop", "documents", "downloads",
+                                              "onedrive")) else 1
+        todo.sort(key=priority)
         total = len(todo)
         self.progress(phase="index", done=0, total=total, path="")
         if not total:

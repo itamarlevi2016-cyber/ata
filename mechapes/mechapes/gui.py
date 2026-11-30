@@ -47,6 +47,7 @@ MODE_LABELS = [(se.MODE_NEAR, "מילים קרובות (בדילוג)"),
                (se.MODE_PHRASE, "צירוף מדויק")]
 ALL_PLACES = "כל התיקיות"
 ALL_TYPES = "כל הסוגים"
+ADD_COMPUTER = "➕ הוסף את כל המחשב…"
 TYPE_COLORS = {"Word": "#1a4fa0", "PDF": "#a01a1a", "Excel": "#1a7a3a",
                "PowerPoint": "#b8560f", "דואר": "#6a3fa0"}
 
@@ -124,10 +125,13 @@ class App:
         self.recent_places = list(self.settings.get("recent_places", []))
 
         root.title(APP_NAME)
+        # A compact window in the middle of the screen (about 60% of it),
+        # whatever the screen size or the Windows display scaling.
         sw, sh = root.winfo_screenwidth(), root.winfo_screenheight()
-        default = f"{min(1100, sw - 20)}x{min(700, sh - 80)}+10+10"
-        root.geometry(self.settings.get("geometry", default))
-        root.minsize(640, 400)
+        w, h = max(640, int(sw * 0.62)), max(420, int(sh * 0.58))
+        default = f"{w}x{h}+{(sw - w) // 2}+{max(0, (sh - h) // 2 - 30)}"
+        root.geometry(self.settings.get("window", default))
+        root.minsize(560, 360)
         self._build_ui()
         self._build_menu()
         self.refresh_folders()
@@ -148,7 +152,7 @@ class App:
 
     def _save_settings(self):
         s = {
-            "geometry": self.root.geometry(),
+            "window": self.root.geometry(),
             "mode": self.mode.get(), "gap": self._gap(),
             "ordered": self.ordered.get(), "prefixes": self.prefixes.get(),
             "auto_update": self.auto_update.get(),
@@ -219,7 +223,7 @@ class App:
         ttk.Button(opts, text="…", width=3, command=self.pick_place).pack(side="left", padx=(6, 2))
         self.place = ttk.Combobox(opts, state="readonly", width=30, justify="right")
         self.place.pack(side="left")
-        self.place.bind("<<ComboboxSelected>>", lambda e: self._options_changed())
+        self.place.bind("<<ComboboxSelected>>", self._place_picked)
         ttk.Label(opts, text="חפש ב:").pack(side="left", padx=(8, 3))
 
         # --- status bar
@@ -262,7 +266,7 @@ class App:
         self.snip_frame = ttk.Frame(self.panes)
         self.snip_title = ttk.Label(self.snip_frame, anchor="e", foreground="#555555")
         self.snip_title.pack(fill="x", pady=(3, 1))
-        self.snip = tk.Text(self.snip_frame, wrap="word", height=8, padx=8, pady=6,
+        self.snip = tk.Text(self.snip_frame, wrap="word", height=5, padx=8, pady=6,
                             font=(fam, 11), relief="flat", background="#fbfbf8")
         sb = ttk.Scrollbar(self.snip_frame, orient="vertical", command=self.snip.yview)
         self.snip.configure(yscrollcommand=sb.set)
@@ -279,7 +283,7 @@ class App:
         self.snip.tag_configure("sep", foreground="#999999", justify="center")
         self.snip.configure(state="disabled")
         if self.show_preview.get():
-            self.panes.add(self.snip_frame, weight=2)
+            self.panes.add(self.snip_frame, weight=1)
 
         self.root.bind("<Control-f>", lambda e: self._focus_entry())
         self.root.bind("<F3>", lambda e: self._focus_entry())
@@ -385,7 +389,7 @@ class App:
 
     def _toggle_preview(self):
         if self.show_preview.get():
-            self.panes.add(self.snip_frame, weight=2)
+            self.panes.add(self.snip_frame, weight=1)
             self.on_select()
         else:
             self.panes.forget(self.snip_frame)
@@ -397,7 +401,9 @@ class App:
         self._clear_snip()
         if text is None:
             n = self.con.execute("SELECT COUNT(*) FROM files").fetchone()[0]
-            text = ("הקלידו מילים לחיפוש בתוך הקבצים" if n else
+            roots = [p for _, p in self.folder_rows()]
+            where = "החיפוש נעשה ב: " + " , ".join(roots[:4]) + (" …" if len(roots) > 4 else "")
+            text = ("הקלידו מילים לחיפוש בתוך הקבצים\n\n" + where if n else
                     "המאגר ריק.\nבתפריט \"תיקיות\" אפשר להוסיף תיקייה או את כל המחשב.")
             self.status.configure(text=f"{n:,} קבצים במאגר")
         self.hint.configure(text=text)
@@ -414,12 +420,22 @@ class App:
                                      for r in roots) and p not in roots]
         current = self.place.get()
         values = [ALL_PLACES] + roots + self.recent_places
+        low = [r.lower() for r in roots]
+        if any(c.lower() not in low for c in computer_roots()):
+            values.append(ADD_COMPUTER)  # the whole computer is not in the index yet
         self.place.configure(values=values)
         self.place.set(current if current in values else ALL_PLACES)
         if not self.query.get().strip():
             self._show_hint()
         if self.folders_win and self.folders_win.winfo_exists():
             self._fill_folders_win()
+
+    def _place_picked(self, _e=None):
+        if self.place.get() == ADD_COMPUTER:
+            self.place.set(ALL_PLACES)
+            self.add_whole_computer()
+        else:
+            self._options_changed()
 
     def pick_place(self):
         """Choose any folder to focus the search on."""
