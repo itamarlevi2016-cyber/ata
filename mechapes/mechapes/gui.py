@@ -3,6 +3,7 @@ tool: one search box, a results list, a preview of the matching passages."""
 import json
 import os
 import queue
+import sqlite3
 import subprocess
 import sys
 import threading
@@ -684,16 +685,25 @@ class App:
                       path_prefix="" if place == ALL_PLACES else place)
         self.search_seq += 1
         seq = self.search_seq
+        old = getattr(self, "search_con", None)
+        if old is not None:
+            try:
+                old.interrupt()  # stop the previous (now outdated) search
+            except Exception:  # noqa: BLE001 - already closed
+                pass
 
         def work():
             t0 = time.time()
             try:
-                con = connect(self.db_path)
+                con = self.search_con = connect(self.db_path)
                 try:
                     res = se.run_search(con, text, **params)
                 finally:
                     con.close()
                 self.msgs.put(("search", (seq, res, None, time.time() - t0)))
+            except sqlite3.OperationalError:
+                if seq == self.search_seq:  # not just an interrupted old search
+                    self.msgs.put(("search", (seq, None, "שגיאה בקריאת המאגר", 0)))
             except se.QueryError as e:
                 self.msgs.put(("search", (seq, None, str(e), 0)))
             except Exception as e:  # noqa: BLE001
