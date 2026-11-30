@@ -97,3 +97,31 @@ _LTR_RUN_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9.,:/%\-]*[A-Za-z0-9]|[A-Za-z0-9]
 def _reverse_line(line):
     # Reverse the line, then put Latin words and numbers back in order.
     return _LTR_RUN_RE.sub(lambda m: m.group()[::-1], line[::-1])
+
+
+# ------------------------------------------------------------ suffixes
+_FINAL_TO_REGULAR = {"ך": "כ", "ם": "מ", "ן": "נ", "ף": "פ", "ץ": "צ"}
+# Plural, possessive and similar endings
+_SUFFIXES = ("ים", "ות", "י", "ו", "ה", "ך", "ם", "ן", "נו", "כם", "כן", "הם", "הן",
+             "יו", "יה", "יך", "ינו", "יכם", "יהם", "יהן", "ית", "יות", "יים", "תי")
+# For words ending in ה (תורה -> תורות, תורתו ...)
+_HE_SUFFIXES = ("ות", "ת", "תו", "תי", "תך", "תה", "תם", "תן", "תנו", "תכם", "תיים")
+
+
+def suffix_variants(word: str):
+    """The word itself plus its common endings: ספר -> ספרים, ספרו, ספרי ..."""
+    if len(word) < 2:
+        return [word]
+    stem = word[:-1] + _FINAL_TO_REGULAR.get(word[-1], word[-1])
+    out = [word] + [stem + s for s in _SUFFIXES]
+    if word.endswith("ה") and len(word) > 2:
+        out += [word[:-1] + s for s in _HE_SUFFIXES]
+    return out
+
+
+def skeleton(word: str) -> str:
+    """Spelling-insensitive form: drop ו and י inside the word, so that
+    שלחן = שולחן and דבור = דיבור (the first and last letters are kept)."""
+    if len(word) < 3:
+        return word
+    return word[0] + word[1:-1].replace("ו", "").replace("י", "") + word[-1]

@@ -11,7 +11,7 @@ from array import array
 from collections import defaultdict, deque
 
 from . import extract as ex
-from .textutil import clean_text, tokenize
+from .textutil import clean_text, skeleton, tokenize
 
 SCHEMA = """
 PRAGMA journal_mode=WAL;
@@ -89,9 +89,26 @@ def unpack_ints(blob: bytes) -> array:
     return a
 
 
+def _migrate(con):
+    """Bring an index made by an older version up to date."""
+    cols = [r[1] for r in con.execute("PRAGMA table_info(terms)")]
+    if "skel" not in cols:
+        # spelling-insensitive form of every word (for "כתיב מלא/חסר")
+        try:
+            con.execute("ALTER TABLE terms ADD COLUMN skel TEXT")
+        except sqlite3.OperationalError:
+            pass  # another connection added it at the same moment
+        rows = con.execute("SELECT id, term FROM terms WHERE skel IS NULL").fetchall()
+        con.executemany("UPDATE terms SET skel=? WHERE id=?",
+                        [(skeleton(t), i) for i, t in rows])
+        con.commit()
+    con.execute("CREATE INDEX IF NOT EXISTS terms_skel ON terms(skel)")
+
+
 def connect(db_path):
     con = sqlite3.connect(db_path, timeout=30, check_same_thread=False)
     con.executescript(SCHEMA)
+    _migrate(con)
     con.execute("PRAGMA synchronous=NORMAL")
     con.execute("PRAGMA cache_size=-65536")
     return con
@@ -267,7 +284,8 @@ class Indexer:
         if tid is None:
             row = con.execute("SELECT id FROM terms WHERE term=?", (term,)).fetchone()
             tid = row[0] if row else con.execute(
-                "INSERT INTO terms(term) VALUES(?)", (term,)).lastrowid
+                "INSERT INTO terms(term, skel) VALUES(?, ?)",
+                (term, skeleton(term))).lastrowid
             self.term_ids[term] = tid
         return tid
 

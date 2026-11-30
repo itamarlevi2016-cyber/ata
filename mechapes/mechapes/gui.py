@@ -35,8 +35,17 @@ HELP_TEXT = """איך מחפשים
    |      אחת מכמה אפשרויות (בלי רווח).  לדוגמה:  משה|אהרן
    -מילה  קבצים שלא מופיעה בהם המילה.  לדוגמה:  -טיוטה
 
-אותיות שימוש (תפריט "חיפוש"): החיפוש "ספר" ימצא גם "והספר", "בספר",
-"שבספר". ניקוד, טעמים וגרשיים לא משנים:  רמב"ם = רמבם.
+תיבות הסימון שמתחת:
+• אותיות שימוש: "ספר" ימצא גם "והספר", "בספר", "שבספר".
+• סיומות: "ספר" ימצא גם "ספרים", "ספרו", "ספרי".
+• כתיב מלא/חסר: "שלחן" ימצא גם "שולחן". עלול להביא גם מילים אחרות
+   שנבדלות רק ב-ו' או ב-י' (כמו "שיר" ו"שר").
+• גם בשמות קבצים: מוצא גם קבצים שהמילים מופיעות בשם שלהם.
+ניקוד, טעמים וגרשיים לא משנים:  רמב"ם = רמבם.
+
+אזור התצוגה שלמטה: "קטעים" מציג את המקומות שנמצאו בקובץ, "המסמך המלא"
+מציג את כל המסמך עם מעבר בין ההתאמות (הבא / הקודם, או F4),
+ו"כל התוצאות" מציג קטעים מכל הקבצים ברצף.
 
 "חפש ב": אפשר לחפש בכל המאגר, או להתמקד בתיקייה אחת.
 לחיצה כפולה על תוצאה פותחת את הקובץ. לחיצה ימנית: אפשרויות נוספות.
@@ -157,6 +166,8 @@ class App:
             "ordered": self.ordered.get(), "prefixes": self.prefixes.get(),
             "auto_update": self.auto_update.get(),
             "show_preview": self.show_preview.get(),
+            "suffixes": self.suffixes.get(), "spelling": self.spelling.get(),
+            "in_names": self.in_names.get(), "view": self.view.get(),
             "recent_places": self.recent_places[:8],
         }
         try:
@@ -181,6 +192,10 @@ class App:
         self.prefixes = tk.BooleanVar(value=st.get("prefixes", True))
         self.auto_update = tk.BooleanVar(value=st.get("auto_update", True))
         self.show_preview = tk.BooleanVar(value=st.get("show_preview", True))
+        self.suffixes = tk.BooleanVar(value=st.get("suffixes", False))
+        self.spelling = tk.BooleanVar(value=st.get("spelling", False))
+        self.in_names = tk.BooleanVar(value=st.get("in_names", False))
+        self.view = tk.StringVar(value=st.get("view", "snips"))
 
         # --- the search box (full width, like a search tool should be)
         bar = ttk.Frame(self.root, padding=(6, 6, 6, 3))
@@ -226,6 +241,16 @@ class App:
         self.place.bind("<<ComboboxSelected>>", self._place_picked)
         ttk.Label(opts, text="חפש ב:").pack(side="left", padx=(8, 3))
 
+        # --- what else counts as a match
+        more = ttk.Frame(self.root, padding=(6, 0, 6, 4))
+        more.pack(fill="x")
+        for text, var in (("אותיות שימוש (ו,ה,ב,כ,ל,מ,ש)", self.prefixes),
+                          ("סיומות (ספר ← ספרים, ספרו)", self.suffixes),
+                          ("כתיב מלא/חסר", self.spelling),
+                          ("גם בשמות קבצים", self.in_names)):
+            ttk.Checkbutton(more, text=text, variable=var,
+                            command=self._options_changed).pack(side="right", padx=(0, 14))
+
         # --- status bar
         status = ttk.Frame(self.root, padding=(8, 3))
         status.pack(fill="x", side="bottom")
@@ -264,15 +289,30 @@ class App:
         self.panes.add(res_frame, weight=3)
 
         self.snip_frame = ttk.Frame(self.panes)
-        self.snip_title = ttk.Label(self.snip_frame, anchor="e", foreground="#555555")
-        self.snip_title.pack(fill="x", pady=(3, 1))
-        self.snip = tk.Text(self.snip_frame, wrap="word", height=5, padx=8, pady=6,
+        head = ttk.Frame(self.snip_frame)
+        head.pack(fill="x", pady=(3, 1))
+        for value, text in (("snips", "קטעים"), ("doc", "המסמך המלא"),
+                            ("all", "כל התוצאות")):
+            ttk.Radiobutton(head, text=text, value=value, variable=self.view,
+                            style="Toolbutton", command=self._view_changed).pack(side="right")
+        self.nav = ttk.Frame(head)
+        self.nav.pack(side="left")
+        ttk.Button(self.nav, text="הבא ▼", width=7,
+                   command=lambda: self._goto(self.nav_i + 1)).pack(side="left")
+        ttk.Button(self.nav, text="▲ הקודם", width=8,
+                   command=lambda: self._goto(self.nav_i - 1)).pack(side="left")
+        self.nav_label = ttk.Label(self.nav, width=9, anchor="center")
+        self.nav_label.pack(side="left")
+        self.snip_title = ttk.Label(head, anchor="e", foreground="#555555")
+        self.snip_title.pack(side="right", fill="x", expand=True, padx=8)
+        self.snip = tk.Text(self.snip_frame, wrap="word", height=9, padx=8, pady=6,
                             font=(fam, 11), relief="flat", background="#fbfbf8")
         sb = ttk.Scrollbar(self.snip_frame, orient="vertical", command=self.snip.yview)
         self.snip.configure(yscrollcommand=sb.set)
         sb.pack(side="left", fill="y")
         self.snip.pack(side="right", fill="both", expand=True)
-        self.snip.configure(wrap="none")  # lines are wrapped in _wrap_segments
+        # lines with highlights are wrapped by us (_wrap_segments); plain
+        # paragraphs are wrapped by Tk
         self.font_norm = tkfont.Font(family=fam, size=11)
         self.font_bold = tkfont.Font(family=fam, size=11, weight="bold")
         self.snip.tag_configure("p", justify="right", font=self.font_norm,
@@ -281,9 +321,16 @@ class App:
         self.snip.bind("<Configure>", self._on_snip_resize)
         self.snip.tag_configure("hit", background="#ffe066", font=self.font_bold)
         self.snip.tag_configure("sep", foreground="#999999", justify="center")
+        self.snip.tag_configure("cur", background="#ff9f1a")
+        self.snip.tag_configure("file", justify="right", foreground="#1a4fa0",
+                                font=self.font_bold, spacing1=8)
+        self.snip.tag_bind("file", "<Enter>", lambda e: self.snip.configure(cursor="hand2"))
+        self.snip.tag_bind("file", "<Leave>", lambda e: self.snip.configure(cursor=""))
+        self.nav_i, self.nav_tags, self._measure = 0, [], {}
+        self.root.bind("<F4>", lambda e: self._goto(self.nav_i + 1))
         self.snip.configure(state="disabled")
         if self.show_preview.get():
-            self.panes.add(self.snip_frame, weight=1)
+            self.panes.add(self.snip_frame, weight=3)
 
         self.root.bind("<Control-f>", lambda e: self._focus_entry())
         self.root.bind("<F3>", lambda e: self._focus_entry())
@@ -310,6 +357,12 @@ class App:
                           command=self._options_changed)
         s.add_checkbutton(label="גם עם אותיות שימוש (והבכלמש)", variable=self.prefixes,
                           command=self._options_changed)
+        s.add_checkbutton(label="גם עם סיומות (ספרים, ספרו)", variable=self.suffixes,
+                          command=self._options_changed)
+        s.add_checkbutton(label="כתיב מלא/חסר", variable=self.spelling,
+                          command=self._options_changed)
+        s.add_checkbutton(label="גם בשמות קבצים", variable=self.in_names,
+                          command=self._options_changed)
         m.add_cascade(label="חיפוש", menu=s)
 
         d = tk.Menu(m, tearoff=0)
@@ -323,8 +376,13 @@ class App:
         m.add_cascade(label="תיקיות", menu=d)
 
         v = tk.Menu(m, tearoff=0)
-        v.add_checkbutton(label="הצג את הקטעים שנמצאו", variable=self.show_preview,
+        v.add_checkbutton(label="הצג את אזור התצוגה", variable=self.show_preview,
                           command=self._toggle_preview)
+        v.add_separator()
+        for value, text in (("snips", "קטעים מהקובץ"), ("doc", "המסמך המלא"),
+                            ("all", "כל התוצאות ברצף")):
+            v.add_radiobutton(label=text, value=value, variable=self.view,
+                              command=self._view_changed)
         m.add_cascade(label="תצוגה", menu=v)
 
         h = tk.Menu(m, tearoff=0)
@@ -389,7 +447,7 @@ class App:
 
     def _toggle_preview(self):
         if self.show_preview.get():
-            self.panes.add(self.snip_frame, weight=1)
+            self.panes.add(self.snip_frame, weight=3)
             self.on_select()
         else:
             self.panes.forget(self.snip_frame)
@@ -706,7 +764,8 @@ class App:
             return
         place = self.place.get()
         params = dict(mode=self.mode.get(), gap=self._gap(), ordered=self.ordered.get(),
-                      strip_prefixes=self.prefixes.get(),
+                      strip_prefixes=self.prefixes.get(), suffixes=self.suffixes.get(),
+                      spelling=self.spelling.get(), in_names=self.in_names.get(),
                       exts=TYPE_GROUPS.get(self.type_filter.get()),
                       path_prefix="" if place == ALL_PLACES else place)
         self.search_seq += 1
@@ -764,6 +823,10 @@ class App:
         self.current_query = query
         self._fill_tree()
         self.result_note = f"{len(results):,} קבצים"
+        total = sum(len(r.matches) for r in results if r.matches)
+        if total:
+            self.result_note = f"{total:,} תוצאות ב-{len(results):,} קבצים"
+        self._all_for = None
         if len(results) >= se.MAX_RESULTS:
             self.result_note += " (מוצגים הראשונים בלבד, כדאי לצמצם את החיפוש)"
         self.status.configure(text=self.result_note)
@@ -784,6 +847,7 @@ class App:
         rev = getattr(self, "_sort_state", None) == (col, False)
         self._sort_state = (col, rev)
         self.results.sort(key=key, reverse=rev)
+        self._all_for = None
         self.tree.delete(*self.tree.get_children())
         self._fill_tree()
 
@@ -792,7 +856,7 @@ class App:
                     for ext in exts}
         for i, r in enumerate(self.results):
             folder, name = os.path.split(r.path)
-            hits = "" if r.matches is None else len(r.matches)
+            hits = "" if r.matches is None else "שם" if r.name_match else len(r.matches)
             tag = group_of.get(os.path.splitext(name)[1].lower(), "")
             self.tree.insert("", "end", iid=str(i), tags=(tag,), values=(
                 time.strftime("%d/%m/%Y %H:%M", time.localtime(r.mtime)),
@@ -807,68 +871,196 @@ class App:
         self.snip.delete("1.0", "end")
         self.snip.configure(state="disabled")
         self.snip_title.configure(text="")
+        self.nav_label.configure(text="")
+        self._all_for = None
+
+    # ---------------- the preview area
+    def _view_changed(self):
+        self._all_for = None
+        self.on_select()
 
     def on_select(self, _event=None):
         r = self.selected_result()
         if not r or not self.show_preview.get():
             return
-        self._clear_snip()
+        view = self.view.get()
         self.snip_title.configure(text=r.path)
+        if view == "all":
+            if getattr(self, "_all_for", None) is not self.results:
+                self._render_all()
+            return
         if r.matches is None:  # "anywhere in file" mode: find the words in this file now
             r.matches = se.file_matches(self.con, self.current_query, r.file_id)
             self.tree.set(self.tree.selection()[0], "hits", len(r.matches))
         text, starts, ends = load_file_text(self.con, r.file_id)
-        snippets = se.make_snippets(text, starts, ends, r.matches)
+        self._begin_render()
+        if view == "doc":
+            self._render_doc(r, text, starts, ends)
+        else:
+            self._render_snippets(r, text, starts, ends)
+        self.snip.configure(state="disabled")
+        self._goto(0)
+
+    def _begin_render(self):
         self.snip.configure(state="normal")
-        width = max(200, self.snip.winfo_width() - 40)
+        self.snip.delete("1.0", "end")
+        for t in self.nav_tags:
+            self.snip.tag_delete(t)
+        self.nav_tags, self.nav_i = [], 0
+        self.width = max(200, self.snip.winfo_width() - 40)
+
+    def _insert_lines(self, s, hls):
+        for line in self._wrap_segments(s, hls, self.width):
+            for chunk, tags in line:
+                self.snip.insert("end", chunk, ("p",) + tags)
+            self.snip.insert("end", "\n", "p")
+
+    def _render_snippets(self, r, text, starts, ends):
+        if r.name_match and not r.matches:
+            self.snip.insert("end", "הקובץ נמצא לפי שמו.\n", "sep")
+            self.snip.insert("end", text[:1500].strip() + "\n", "p")
+            return
+        snippets = se.make_snippets(text, starts, ends, r.matches)
         for n, (s, hls) in enumerate(snippets):
             if n:
                 self.snip.insert("end", "• • •\n", "sep")
             s = s.replace("\r", " ").replace("\n", " ").replace("\t", " ")
-            for line in self._wrap_segments(s, hls, width):
-                for chunk, hit in line:
-                    self.snip.insert("end", chunk, ("p", "hit") if hit else "p")
-                self.snip.insert("end", "\n", "p")
+            self._insert_lines(s, hls)
             self.snip.insert("end", "\n", "gap")
         if len(r.matches) >= se.MAX_MATCHES_PER_FILE or len(snippets) >= 60:
             self.snip.insert("end", "(מוצגות ההתאמות הראשונות בלבד)\n", "sep")
+
+    DOC_LIMIT = 400_000   # characters of one document shown in the full view
+
+    def _render_doc(self, r, text, starts, ends):
+        """The whole document, every match highlighted, with next/previous."""
+        hls = []
+        for k, m in enumerate(r.matches):
+            for j, p in enumerate(m):
+                hls.append((starts[p], ends[p], f"m{k}" if j == 0 else None))
+        hls.sort(key=lambda h: h[0])
+        cut = len(text) > self.DOC_LIMIT
+        text = text[:self.DOC_LIMIT]
+        i, pos, blank = 0, 0, False
+        for para in text.split("\n"):
+            a, b = pos, pos + len(para)
+            pos = b + 1
+            mine = []
+            while i < len(hls) and hls[i][0] < b:
+                if hls[i][0] >= a and hls[i][1] <= b:
+                    mine.append((hls[i][0] - a, hls[i][1] - a, hls[i][2]))
+                i += 1
+            para = para.replace("\t", " ").replace("\r", "")
+            if not para.strip():
+                if not blank:
+                    self.snip.insert("end", "\n", "gap")
+                blank = True
+                continue
+            blank = False
+            if mine:
+                self._insert_lines(para, mine)
+            else:
+                self.snip.insert("end", para + "\n", "p")
+        if cut:
+            self.snip.insert("end", "(המסמך ארוך. מוצגת רק תחילתו, לחיצה כפולה על הקובץ "
+                                    "ברשימה פותחת את כולו)\n", "sep")
+        self.nav_tags = [f"m{k}" for k in range(len(r.matches))
+                         if self.snip.tag_ranges(f"m{k}")]
+
+    def _render_all(self, max_files=80, per_file=3):
+        """Passages from all the result files, one after the other."""
+        self._all_for = self.results
+        self._begin_render()
+        shown = 0
+        for i, r in enumerate(self.results):
+            if shown >= max_files:
+                break
+            if r.matches is None:
+                r.matches = se.file_matches(self.con, self.current_query, r.file_id)
+            if not r.matches:
+                continue
+            text, starts, ends = load_file_text(self.con, r.file_id)
+            tag = f"f{i}"
+            self.nav_tags.append(tag)
+            self.snip.insert("end", os.path.basename(r.path) + "\n", ("file", tag))
+            self.snip.tag_bind(tag, "<Button-1>", lambda e, i=i: self._pick_result(i))
+            self.snip.tag_bind(tag, "<Double-1>", lambda e, i=i: (
+                self._pick_result(i), self.open_selected()))
+            for s, hls in se.make_snippets(text, starts, ends, r.matches, limit=per_file):
+                s = s.replace("\r", " ").replace("\n", " ").replace("\t", " ")
+                self._insert_lines(s, hls)
+            shown += 1
+        if shown < sum(1 for r in self.results if r.matches is None or r.matches):
+            self.snip.insert("end", f"(מוצגים {shown} הקבצים הראשונים)\n", "sep")
         self.snip.configure(state="disabled")
+        self._goto(0, show=False)
+
+    def _pick_result(self, i):
+        self.tree.selection_set(str(i))
+        self.tree.see(str(i))
+
+    def _goto(self, i, show=True):
+        """Jump to match number i (wraps around)."""
+        n = len(self.nav_tags)
+        self.snip.tag_remove("cur", "1.0", "end")
+        if not n:
+            self.nav_label.configure(text="")
+            return
+        self.nav_i = i % n
+        rng = self.snip.tag_ranges(self.nav_tags[self.nav_i])
+        if rng and show:
+            if self.view.get() != "all":
+                self.snip.tag_add("cur", rng[0], rng[1])
+                self.snip.tag_raise("cur")
+            self.snip.see(rng[0])
+        self.nav_label.configure(text=f"{self.nav_i + 1} / {n}")
 
     def _wrap_segments(self, s, hls, width):
         """Tk draws the pieces of a line (normal / highlighted) from left to
         right and does not reorder them for Hebrew. So we wrap the lines
         ourselves and, for Hebrew lines, hand Tk the pieces in reverse order.
-        Returns a list of lines; each line is a list of (text, is_hit)."""
-        tokens, pos = [], 0   # (text, is_hit), split into words
-        for a, b in sorted(hls):
+        hls: (start, end) or (start, end, extra_tag).
+        Returns a list of lines; each line is a list of (text, tags)."""
+        tokens, pos = [], 0   # (text, tags), split into words
+        for h in sorted(hls, key=lambda h: h[0]):
+            a, b = h[0], h[1]
             if a < pos:
                 continue
-            tokens += [(w, False) for w in _WORDS_RE.findall(s[pos:a])]
-            tokens.append((s[a:b], True))
+            tokens += [(w, ()) for w in _WORDS_RE.findall(s[pos:a])]
+            extra = h[2] if len(h) > 2 and h[2] else None
+            tokens.append((s[a:b], ("hit", extra) if extra else ("hit",)))
             pos = b
-        tokens += [(w, False) for w in _WORDS_RE.findall(s[pos:])]
+        tokens += [(w, ()) for w in _WORDS_RE.findall(s[pos:])]
         lines, cur, cur_w = [], [], 0
-        for text, hit in tokens:
-            w = (self.font_bold if hit else self.font_norm).measure(text)
+        cache = self._measure
+        for text, tags in tokens:
+            if tags:
+                w = self.font_bold.measure(text)
+            else:
+                w = cache.get(text)
+                if w is None:
+                    w = cache[text] = self.font_norm.measure(text)
             if cur and cur_w + w > width:
                 lines.append(cur)
                 cur, cur_w = [], 0
-            cur.append((text, hit))
+            cur.append((text, tags))
             cur_w += w
         if cur:
             lines.append(cur)
+        if len(cache) > 200_000:
+            cache.clear()
         out = []
         for line in lines:
             chunks = []
-            for text, hit in line:  # join neighbours of the same kind
-                if chunks and chunks[-1][1] == hit and not hit:
-                    chunks[-1] = (chunks[-1][0] + text, hit)
+            for text, tags in line:  # join neighbouring plain pieces
+                if chunks and not tags and not chunks[-1][1]:
+                    chunks[-1] = (chunks[-1][0] + text, ())
                 else:
-                    chunks.append((text, hit))
+                    chunks.append((text, tags))
             if _HEB_RE.search("".join(t for t, _ in chunks)):
                 # RLM marks at both ends keep spaces and punctuation at the
                 # edges of each piece on the correct (right-to-left) side.
-                chunks = [("\u200f" + t + "\u200f", hit) for t, hit in reversed(chunks)]
+                chunks = [("‏" + t + "‏", tags) for t, tags in reversed(chunks)]
             out.append(chunks)
         return out
 

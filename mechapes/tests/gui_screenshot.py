@@ -27,6 +27,7 @@ def step2():
     app.query.set("משה העם")
     app.gap.set(3)
     app.mode.set("near")
+    app.view.set("doc")   # the whole document with the matches highlighted
     app.do_search()
     root.after(2000, step3)
 

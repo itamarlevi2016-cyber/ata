@@ -236,3 +236,33 @@ def test_computer_roots():
     from mechapes.index import computer_roots
     roots = computer_roots()
     assert roots and all(os.path.isdir(r) for r in roots)
+
+
+def test_suffixes_spelling_names(tmp_path):
+    (tmp_path / "a.txt").write_text("קראתי בספרים רבים על השולחן", encoding="utf-8")
+    (tmp_path / "חשבונית מס.txt").write_text("אין כאן כלום", encoding="utf-8")
+    dbfile = str(tmp_path / "i.db")
+    con = connect(dbfile)
+    add_folder(con, str(tmp_path))
+    Indexer(dbfile, workers=1).run()
+    assert se.run_search(con, "ספר")[2] == ["ספר"]
+    res, q, _ = se.run_search(con, "ספר", suffixes=True)
+    assert len(res) == 1 and q.slots[0].terms == ["בספרים"]
+    assert se.run_search(con, "שלחן")[0] == []
+    assert len(se.run_search(con, "שלחן", spelling=True)[0]) == 1
+    assert se.run_search(con, "חשבונית")[0] == []
+    res, _, missing = se.run_search(con, "חשבונית", in_names=True)
+    assert [os.path.basename(r.path) for r in res] == ["חשבונית מס.txt"]
+    assert res[0].name_match and not missing
+
+
+def test_old_index_is_migrated(tmp_path):
+    import sqlite3
+    dbfile = str(tmp_path / "old.db")
+    old = sqlite3.connect(dbfile)
+    old.execute("CREATE TABLE terms(id INTEGER PRIMARY KEY, term TEXT UNIQUE NOT NULL)")
+    old.execute("INSERT INTO terms(term) VALUES('שולחן')")
+    old.commit()
+    old.close()
+    con = connect(dbfile)
+    assert con.execute("SELECT skel FROM terms").fetchone()[0] == "שלחן"

@@ -6,7 +6,8 @@ from dataclasses import dataclass, field
 
 from .index import unpack_ints
 from .textutil import (_INNER_QUOTES, _MARKS, HEB_PREFIX_LETTERS, MAX_PREFIX_LEN,
-                       clean_text, is_hebrew_word, normalize_word, prefix_variants)
+                       clean_text, is_hebrew_word, normalize_word, prefix_variants,
+                       skeleton, suffix_variants)
 
 MODE_ALL = "all"        # all words anywhere in the file
 MODE_NEAR = "near"      # up to N words between each pair of words
@@ -36,6 +37,7 @@ class Result:
     mtime: float
     size: int
     matches: list   # list of tuples of token positions (None = not computed yet)
+    name_match: bool = False   # found by its file name
 
 
 class QueryError(Exception):
@@ -84,18 +86,25 @@ def _glob_to_re(pat):
     return "".join(".*" if c == "*" else "." if c == "?" else re.escape(c) for c in pat)
 
 
-def resolve_slot(con, slot: Slot, strip_prefixes: bool):
+def resolve_slot(con, slot: Slot, strip_prefixes: bool, suffixes=False, spelling=False):
+    """Find the index words that a query word stands for."""
     ids, terms = set(), []
     for alt in slot.alts:
         wildcard = "*" in alt or "?" in alt
-        heb = strip_prefixes and is_hebrew_word(alt.replace("*", "").replace("?", ""))
+        is_heb = is_hebrew_word(alt.replace("*", "").replace("?", ""))
+        heb = strip_prefixes and is_heb
         if not wildcard:
-            cands = prefix_variants(alt) if heb else [alt]
+            cands = suffix_variants(alt) if suffixes and is_heb else [alt]
+            if heb:
+                cands = [v for c in cands for v in prefix_variants(c)]
+            column = "term"
+            if spelling and is_heb:
+                column, cands = "skel", list({skeleton(c) for c in cands})
             for i in range(0, len(cands), 500):
                 chunk = cands[i:i + 500]
                 q = ",".join("?" * len(chunk))
                 for tid, term in con.execute(
-                        f"SELECT id, term FROM terms WHERE term IN ({q})", chunk):
+                        f"SELECT id, term FROM terms WHERE {column} IN ({q})", chunk):
                     ids.add(tid)
                     terms.append(term)
             continue
@@ -228,28 +237,64 @@ def _non_overlapping(matches):
 # ------------------------------------------------------------ main entry
 def run_search(con, query_text, mode=MODE_ALL, gap=5, ordered=True,
                strip_prefixes=True, folder_ids=None, exts=None, name_filter="",
-               path_prefix=""):
+               path_prefix="", suffixes=False, spelling=False, in_names=False):
+    """Returns (results, query, missing_words)."""
     query = parse_query(query_text)
     for s in query.slots + query.excludes:
-        resolve_slot(con, s, strip_prefixes)
+        resolve_slot(con, s, strip_prefixes, suffixes, spelling)
 
+    def allowed(path, folder, ext):
+        if folder_ids is not None and folder not in folder_ids:
+            return False
+        if exts is not None and ext not in exts:
+            return False
+        if prefix and not (path.lower() + os.sep).startswith(prefix):
+            return False
+        return not (name_filter and name_filter.lower() not in path.lower())
+
+    prefix = path_prefix.lower().rstrip("\\/") + os.sep if path_prefix else ""
     missing = [" | ".join(s.alts) for s in query.slots if not s.term_ids]
-    if missing:
-        return [], query, missing
+    results = [] if missing else _content_search(con, query, mode, gap, ordered, allowed)
+    if in_names:
+        seen = {r.file_id for r in results}
+        named = [r for r in _name_search(con, query, allowed) if r.file_id not in seen]
+        results = (named + results)[:MAX_RESULTS]
+        if named:
+            missing = []
+    return results, query, missing
 
+
+def _name_search(con, query, allowed):
+    """Files whose name contains every query word."""
+    words = [[a.replace("*", "").replace("?", "") for a in s.alts] for s in query.slots]
+    first = min((a for a in words[0] if a), key=len, default="")
+    if not first:
+        return []
+    out = []
+    for fid, path, mtime, size, folder, ext in con.execute(
+            "SELECT id, path, mtime, size, folder_id, ext FROM files "
+            "WHERE path LIKE ? ESCAPE '\\'",
+            ("%" + first.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%",)):
+        name = normalize_word(clean_text(os.path.basename(path)))
+        if all(any(a and a in name for a in alts) for alts in words) and allowed(path, folder, ext):
+            out.append(Result(fid, path, mtime, size, [], True))
+    out.sort(key=lambda r: -r.mtime)
+    return out
+
+
+def _content_search(con, query, mode, gap, ordered, allowed):
     # Rarest slot first keeps the candidate set small.
     candidates = None
     for s in sorted(query.slots, key=lambda s: len(s.term_ids)):
         files = _files_with(con, s.term_ids)
         candidates = files if candidates is None else candidates & files
         if not candidates:
-            return [], query, []
+            return []
     for s in query.excludes:
         if s.term_ids:
             candidates -= _files_with(con, s.term_ids)
 
     meta = {}
-    prefix = path_prefix.lower().rstrip("\\/") + os.sep if path_prefix else ""
     fids = list(candidates)
     for i in range(0, len(fids), 500):
         chunk = fids[i:i + 500]
@@ -257,23 +302,15 @@ def run_search(con, query_text, mode=MODE_ALL, gap=5, ordered=True,
         for fid, path, mtime, size, folder, ext in con.execute(
                 f"SELECT id, path, mtime, size, folder_id, ext FROM files WHERE id IN ({q})",
                 chunk):
-            if folder_ids is not None and folder not in folder_ids:
-                continue
-            if exts is not None and ext not in exts:
-                continue
-            if prefix and not (path.lower() + os.sep).startswith(prefix):
-                continue
-            if name_filter and name_filter.lower() not in path.lower():
-                continue
-            meta[fid] = (path, mtime, size)
+            if allowed(path, folder, ext):
+                meta[fid] = (path, mtime, size)
     candidates = set(meta)
 
     if mode == MODE_ALL:
         # No positions needed to know a file matches: show newest first and
         # compute the highlights only for the file the user opens.
         order = sorted(meta, key=lambda f: -meta[f][1])[:MAX_RESULTS]
-        results = [Result(f, *meta[f], None) for f in order]
-        return results, query, []
+        return [Result(f, *meta[f], None) for f in order]
 
     results = []
     fids = sorted(meta, key=lambda f: -meta[f][1])  # newest first
@@ -295,7 +332,7 @@ def run_search(con, query_text, mode=MODE_ALL, gap=5, ordered=True,
         if len(results) >= MAX_RESULTS:
             break
     results.sort(key=lambda r: (-len(r.matches), r.path))
-    return results[:MAX_RESULTS], query, []
+    return results[:MAX_RESULTS]
 
 
 def file_matches(con, query, file_id):
