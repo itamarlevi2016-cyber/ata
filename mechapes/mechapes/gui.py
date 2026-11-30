@@ -1,4 +1,5 @@
-"""Tkinter user interface (Hebrew, right-to-left layout)."""
+"""Tkinter user interface (Hebrew). Laid out like a classic file-search
+tool: one search box, a results list, a preview of the matching passages."""
 import json
 import os
 import queue
@@ -12,15 +13,19 @@ from tkinter import filedialog, messagebox, ttk
 from . import __version__
 from . import search as se
 from .extract import TYPE_GROUPS
-from .index import Indexer, add_folder, connect, load_file_text, remove_folder
+from .index import (Indexer, add_folder, computer_roots, connect, load_file_text,
+                    remove_folder)
 
 APP_NAME = "מחפש"
 HELP_TEXT = """איך מחפשים
 
-• כמה מילים עם רווח ביניהן: כל המילים צריכות להופיע בקובץ.
-• מצב "בדילוג": המילים צריכות להופיע קרוב זו לזו, עם עד N מילים בין מילה למילה.
-   סמנו "לפי הסדר" כדי לדרוש את סדר המילים כפי שהקלדתם.
-• מצב "צירוף מדויק": המילים צמודות, בסדר שהוקלד.
+מקלידים מילים בשורת החיפוש, והתוצאות מופיעות תוך כדי הקלדה.
+
+סוג החיפוש (בשורה שמתחת לשורת החיפוש):
+• מילים קרובות (בדילוג): המילים מופיעות קרוב זו לזו, עם עד N מילים
+   בין מילה למילה. "לפי הסדר" דורש את הסדר שבו הקלדתם.
+• בכל מקום בקובץ: כל המילים מופיעות בקובץ, לא משנה היכן.
+• צירוף מדויק: המילים צמודות, בסדר שהוקלד.
 
 סימנים מיוחדים:
    *      כל רצף אותיות.  לדוגמה:  ירושל*
@@ -28,13 +33,29 @@ HELP_TEXT = """איך מחפשים
    |      אחת מכמה אפשרויות (בלי רווח).  לדוגמה:  משה|אהרן
    -מילה  קבצים שלא מופיעה בהם המילה.  לדוגמה:  -טיוטה
 
-"גם עם אותיות שימוש": החיפוש "ספר" ימצא גם "והספר", "בספר", "שבספר"
-(עד שלוש אותיות מתוך ו,ה,ב,כ,ל,מ,ש בתחילת המילה).
-ניקוד, טעמים וגרשיים לא משנים את החיפוש:  רמב"ם = רמבם.
+אותיות שימוש (תפריט "חיפוש"): החיפוש "ספר" ימצא גם "והספר", "בספר",
+"שבספר". ניקוד, טעמים וגרשיים לא משנים:  רמב"ם = רמבם.
 
-תיקיות: הוסיפו תיקיות למאגר. החיפוש ייעשה רק בתיקיות המסומנות ברשימה.
-לחיצה כפולה על תוצאה פותחת את הקובץ.
+"חפש ב": אפשר לחפש בכל המאגר, או להתמקד בתיקייה אחת.
+לחיצה כפולה על תוצאה פותחת את הקובץ. לחיצה ימנית: אפשרויות נוספות.
 """
+
+MODE_LABELS = [(se.MODE_NEAR, "מילים קרובות (בדילוג)"),
+               (se.MODE_ALL, "בכל מקום בקובץ"),
+               (se.MODE_PHRASE, "צירוף מדויק")]
+ALL_PLACES = "כל התיקיות"
+ALL_TYPES = "כל הסוגים"
+TYPE_COLORS = {"Word": "#1a4fa0", "PDF": "#a01a1a", "Excel": "#1a7a3a",
+               "PowerPoint": "#b8560f", "דואר": "#6a3fa0"}
+
+
+def single_instance():
+    """Windows: False if the program is already running."""
+    if not sys.platform.startswith("win"):
+        return True
+    import ctypes
+    ctypes.windll.kernel32.CreateMutexW(None, False, "MechapesSingleInstance")
+    return ctypes.windll.kernel32.GetLastError() != 183  # ERROR_ALREADY_EXISTS
 
 
 # ------------------------------------------------------------ paths
@@ -92,17 +113,23 @@ class App:
         self.results = []
         self.current_query = None
         self.search_seq = 0
+        self.typing_job = None
+        self.folders_win = None
+        self.recent_places = list(self.settings.get("recent_places", []))
 
-        root.title(f"{APP_NAME} – חיפוש בתוך קבצים")
+        root.title(APP_NAME)
         sw, sh = root.winfo_screenwidth(), root.winfo_screenheight()
-        default = f"{min(1150, sw - 20)}x{min(720, sh - 80)}+10+10"
+        default = f"{min(1100, sw - 20)}x{min(700, sh - 80)}+10+10"
         root.geometry(self.settings.get("geometry", default))
-        root.minsize(800, 500)
+        root.minsize(640, 400)
         self._build_ui()
+        self._build_menu()
         self.refresh_folders()
         root.protocol("WM_DELETE_WINDOW", self.on_close)
         root.after(100, self.poll)
-        if self.settings.get("auto_update", True) and self.folder_rows():
+        if not self.folder_rows():
+            root.after(300, self.welcome)
+        elif self.auto_update.get():
             root.after(500, self.update_index)
 
     # ---------------- settings
@@ -116,10 +143,11 @@ class App:
     def _save_settings(self):
         s = {
             "geometry": self.root.geometry(),
-            "mode": self.mode.get(), "gap": self.gap.get(),
+            "mode": self.mode.get(), "gap": self._gap(),
             "ordered": self.ordered.get(), "prefixes": self.prefixes.get(),
             "auto_update": self.auto_update.get(),
-            "unchecked": sorted(self.unchecked),
+            "show_preview": self.show_preview.get(),
+            "recent_places": self.recent_places[:8],
         }
         try:
             with open(self.settings_path, "w", encoding="utf-8") as f:
@@ -133,104 +161,86 @@ class App:
         style = ttk.Style()
         if "vista" in style.theme_names():
             style.theme_use("vista")
-        base_font = ("Segoe UI", 10) if sys.platform.startswith("win") else ("DejaVu Sans", 10)
-        self.root.option_add("*Font", base_font)
+        fam = "Segoe UI" if sys.platform.startswith("win") else "DejaVu Sans"
+        self.root.option_add("*Font", (fam, 10))
         style.configure("Treeview", rowheight=24)
-        style.configure("Big.TButton", padding=(14, 4))
 
-        # --- search bar
-        bar = ttk.Frame(self.root, padding=(8, 8, 8, 2))
-        bar.pack(fill="x")
-        ttk.Label(bar, text="חיפוש:").pack(side="right")
-        self.query = tk.StringVar()
-        self.entry = ttk.Entry(bar, textvariable=self.query, justify="right",
-                               font=(base_font[0], 13))
-        self.entry.pack(side="right", fill="x", expand=True, padx=6)
-        self.entry.bind("<Return>", lambda e: self.do_search())
-        ttk.Button(bar, text="חפש", style="Big.TButton",
-                   command=self.do_search).pack(side="right")
-        ttk.Button(bar, text="?", width=3, command=self.show_help).pack(side="left")
-
-        # --- options
-        opts = ttk.Frame(self.root, padding=(8, 2))
-        opts.pack(fill="x")
         self.mode = tk.StringVar(value=st.get("mode", se.MODE_NEAR))
-        self.gap = tk.IntVar(value=st.get("gap", 5))
+        self.gap = tk.StringVar(value=str(st.get("gap", 5)))
         self.ordered = tk.BooleanVar(value=st.get("ordered", False))
         self.prefixes = tk.BooleanVar(value=st.get("prefixes", True))
-        ttk.Radiobutton(opts, text="כל המילים בקובץ", value=se.MODE_ALL,
-                        variable=self.mode).pack(side="right", padx=(0, 10))
-        ttk.Radiobutton(opts, text="בדילוג: עד", value=se.MODE_NEAR,
-                        variable=self.mode).pack(side="right")
-        ttk.Spinbox(opts, from_=0, to=500, width=4, textvariable=self.gap,
-                    justify="center").pack(side="right", padx=3)
-        ttk.Label(opts, text="מילים בין מילה למילה").pack(side="right", padx=(0, 4))
-        ttk.Checkbutton(opts, text="לפי הסדר", variable=self.ordered).pack(side="right", padx=(0, 14))
-        ttk.Radiobutton(opts, text="צירוף מדויק", value=se.MODE_PHRASE,
-                        variable=self.mode).pack(side="right", padx=(0, 14))
-        ttk.Checkbutton(opts, text="גם עם אותיות שימוש (והבכלמש)",
-                        variable=self.prefixes).pack(side="right", padx=(0, 14))
-
-        filt = ttk.Frame(self.root, padding=(8, 2, 8, 6))
-        filt.pack(fill="x")
-        ttk.Label(filt, text="סוג קובץ:").pack(side="right")
-        self.type_filter = ttk.Combobox(filt, state="readonly", width=14, justify="right",
-                                        values=["הכל"] + list(TYPE_GROUPS))
-        self.type_filter.current(0)
-        self.type_filter.pack(side="right", padx=4)
-        ttk.Label(filt, text="שם/נתיב הקובץ מכיל:").pack(side="right", padx=(14, 0))
-        self.name_filter = tk.StringVar()
-        ne = ttk.Entry(filt, textvariable=self.name_filter, width=22, justify="right")
-        ne.pack(side="right", padx=4)
-        ne.bind("<Return>", lambda e: self.do_search())
-
-        # --- main panes
-        main = ttk.PanedWindow(self.root, orient="horizontal")
-        main.pack(fill="both", expand=True, padx=8)
-
-        left = ttk.PanedWindow(main, orient="vertical")
-        right = ttk.Frame(main, padding=(6, 0, 0, 0))
-        main.add(left, weight=4)
-        main.add(right, weight=1)
-
-        # folders (right side)
-        ttk.Label(right, text="תיקיות לחיפוש", font=(base_font[0], 11, "bold"),
-                  anchor="e").pack(fill="x")
-        ttk.Label(right, text="לחיצה מסמנת / מבטלת", foreground="gray",
-                  anchor="e").pack(fill="x")
-        self.folders = ttk.Treeview(right, columns=("path",), show="tree", height=8,
-                                    selectmode="browse")
-        self.folders.column("#0", width=30, stretch=False, anchor="center")
-        self.folders.column("path", anchor="e", width=230)
-        self.folders.pack(fill="both", expand=True, pady=4)
-        self.folders.bind("<Button-1>", self.on_folder_click)
-        self.unchecked = set(st.get("unchecked", []))
-        fb = ttk.Frame(right)
-        fb.pack(fill="x")
-        ttk.Button(fb, text="הוסף תיקייה…", command=self.add_folder).pack(fill="x", pady=1)
-        ttk.Button(fb, text="הסר תיקייה", command=self.remove_folder).pack(fill="x", pady=1)
-        ttk.Button(fb, text="עדכן את המאגר", command=self.update_index).pack(fill="x", pady=1)
-        ttk.Button(fb, text="בנה מחדש תיקייה", command=self.rebuild_folder).pack(fill="x", pady=1)
-        ttk.Button(fb, text="קבצים שלא נקראו…", command=self.show_errors).pack(fill="x", pady=1)
         self.auto_update = tk.BooleanVar(value=st.get("auto_update", True))
-        ttk.Checkbutton(right, text="עדכן אוטומטית בפתיחה",
-                        variable=self.auto_update).pack(anchor="e", pady=(6, 0))
-        self.stats = ttk.Label(right, foreground="gray", anchor="e", justify="right")
-        self.stats.pack(fill="x", pady=4)
+        self.show_preview = tk.BooleanVar(value=st.get("show_preview", True))
 
-        # results
-        res_frame = ttk.Frame(left)
+        # --- the search box (full width, like a search tool should be)
+        bar = ttk.Frame(self.root, padding=(6, 6, 6, 3))
+        bar.pack(fill="x")
+        self.query = tk.StringVar()
+        self.entry = ttk.Entry(bar, textvariable=self.query, justify="right",
+                               font=(fam, 13))
+        self.entry.pack(fill="x", ipady=2)
+        self.entry.bind("<Return>", lambda e: self.do_search())
+        self.entry.bind("<Down>", lambda e: self._focus_results())
+        self.entry.bind("<Escape>", lambda e: self.query.set(""))
+        self.query.trace_add("write", self._on_typing)
+
+        # --- one slim row of options
+        opts = ttk.Frame(self.root, padding=(6, 0, 6, 4))
+        opts.pack(fill="x")
+        labels = [lbl for _, lbl in MODE_LABELS]
+        self.mode_box = ttk.Combobox(opts, state="readonly", width=20, justify="right",
+                                     values=labels)
+        self.mode_box.set(dict(MODE_LABELS).get(self.mode.get(), labels[0]))
+        self.mode_box.pack(side="right")
+        self.mode_box.bind("<<ComboboxSelected>>", self._mode_picked)
+        self.near_frame = ttk.Frame(opts)
+        self.near_frame.pack(side="right", padx=(0, 6))
+        ttk.Label(self.near_frame, text="עד").pack(side="right")
+        self.gap_spin = ttk.Spinbox(self.near_frame, from_=0, to=500, width=4,
+                                    textvariable=self.gap, justify="center",
+                                    command=self._options_changed)
+        self.gap_spin.pack(side="right", padx=3)
+        self.gap_spin.bind("<KeyRelease>", lambda e: self._options_changed())
+        ttk.Label(self.near_frame, text="מילים ביניהן").pack(side="right")
+        ttk.Checkbutton(self.near_frame, text="לפי הסדר", variable=self.ordered,
+                        command=self._options_changed).pack(side="right", padx=(0, 10))
+
+        self.type_filter = ttk.Combobox(opts, state="readonly", width=12, justify="right",
+                                        values=[ALL_TYPES] + list(TYPE_GROUPS))
+        self.type_filter.current(0)
+        self.type_filter.pack(side="left")
+        self.type_filter.bind("<<ComboboxSelected>>", lambda e: self._options_changed())
+        ttk.Button(opts, text="…", width=3, command=self.pick_place).pack(side="left", padx=(6, 2))
+        self.place = ttk.Combobox(opts, state="readonly", width=30, justify="right")
+        self.place.pack(side="left")
+        self.place.bind("<<ComboboxSelected>>", lambda e: self._options_changed())
+        ttk.Label(opts, text="חפש ב:").pack(side="left", padx=(8, 3))
+
+        # --- status bar
+        status = ttk.Frame(self.root, padding=(8, 3))
+        status.pack(fill="x", side="bottom")
+        self.status = ttk.Label(status, anchor="e")
+        self.status.pack(side="right", fill="x", expand=True)
+        self.progress = ttk.Progressbar(status, length=200, mode="determinate")
+        self.cancel_btn = ttk.Button(status, text="עצור עדכון", command=self.cancel_index)
+
+        # --- results + preview
+        self.panes = ttk.PanedWindow(self.root, orient="vertical")
+        self.panes.pack(fill="both", expand=True, padx=6)
+        res_frame = ttk.Frame(self.panes)
         cols = ("modified", "size", "hits", "folder", "name")
         self.tree = ttk.Treeview(res_frame, columns=cols, show="headings", selectmode="browse")
-        # Only the folder column stretches, so the file name (rightmost)
+        # Only the location column stretches, so the file name (rightmost)
         # always stays visible, even in a narrow window.
-        heads = {"name": ("שם הקובץ", 230, 140), "folder": ("תיקייה", 150, 60),
+        heads = {"name": ("שם", 260, 140), "folder": ("מיקום", 180, 60),
                  "hits": ("התאמות", 60, 50), "size": ("גודל", 75, 60),
                  "modified": ("תאריך שינוי", 135, 125)}
         for c in cols:
             title, w, mw = heads[c]
             self.tree.heading(c, text=title, anchor="e", command=lambda c=c: self.sort_by(c))
             self.tree.column(c, width=w, minwidth=mw, anchor="e", stretch=c == "folder")
+        for group, color in TYPE_COLORS.items():
+            self.tree.tag_configure(group, foreground=color)
         ysb = ttk.Scrollbar(res_frame, orient="vertical", command=self.tree.yview)
         self.tree.configure(yscrollcommand=ysb.set)
         ysb.pack(side="left", fill="y")
@@ -239,84 +249,280 @@ class App:
         self.tree.bind("<Double-1>", lambda e: self.open_selected())
         self.tree.bind("<Return>", lambda e: self.open_selected())
         self.tree.bind("<Button-3>", self.on_right_click)
-        left.add(res_frame, weight=3)
+        self.hint = ttk.Label(res_frame, foreground="#777777", justify="center",
+                              font=(fam, 11))
+        self.panes.add(res_frame, weight=3)
 
-        # snippets
-        snip_frame = ttk.Frame(left)
-        top = ttk.Frame(snip_frame)
-        top.pack(fill="x", pady=(4, 2))
-        ttk.Button(top, text="פתח קובץ", command=self.open_selected).pack(side="right")
-        ttk.Button(top, text="פתח תיקייה", command=lambda: self.open_selected(True)).pack(side="right", padx=4)
-        self.snip_title = ttk.Label(top, anchor="e")
-        self.snip_title.pack(side="right", fill="x", expand=True, padx=6)
-        self.snip = tk.Text(snip_frame, wrap="word", height=10, padx=8, pady=6,
-                            font=(base_font[0], 11), relief="flat", background="#fbfbf8")
-        sb = ttk.Scrollbar(snip_frame, orient="vertical", command=self.snip.yview)
+        self.snip_frame = ttk.Frame(self.panes)
+        self.snip_title = ttk.Label(self.snip_frame, anchor="e", foreground="#555555")
+        self.snip_title.pack(fill="x", pady=(3, 1))
+        self.snip = tk.Text(self.snip_frame, wrap="word", height=8, padx=8, pady=6,
+                            font=(fam, 11), relief="flat", background="#fbfbf8")
+        sb = ttk.Scrollbar(self.snip_frame, orient="vertical", command=self.snip.yview)
         self.snip.configure(yscrollcommand=sb.set)
         sb.pack(side="left", fill="y")
         self.snip.pack(side="right", fill="both", expand=True)
         self.snip.tag_configure("p", justify="right", spacing1=4, spacing3=8,
                                 lmargin1=4, rmargin=4)
-        self.snip.tag_configure("hit", background="#ffe066",
-                                font=(base_font[0], 11, "bold"))
+        self.snip.tag_configure("hit", background="#ffe066", font=(fam, 11, "bold"))
         self.snip.tag_configure("sep", foreground="#999999", justify="center")
         self.snip.configure(state="disabled")
-        left.add(snip_frame, weight=2)
+        if self.show_preview.get():
+            self.panes.add(self.snip_frame, weight=2)
 
-        # status bar
-        status = ttk.Frame(self.root, padding=(8, 4))
-        status.pack(fill="x", side="bottom")
-        self.status = ttk.Label(status, anchor="e")
-        self.status.pack(side="right", fill="x", expand=True)
-        self.progress = ttk.Progressbar(status, length=220, mode="determinate")
-        self.cancel_btn = ttk.Button(status, text="עצור עדכון", command=self.cancel_index)
-
-        self.root.bind("<Control-f>", lambda e: (self.entry.focus_set(), self.entry.select_range(0, "end")))
+        self.root.bind("<Control-f>", lambda e: self._focus_entry())
+        self.root.bind("<F3>", lambda e: self._focus_entry())
+        self.root.bind("<F5>", lambda e: self.update_index())
+        self._mode_picked()
         self.entry.focus_set()
+
+    def _build_menu(self):
+        m = tk.Menu(self.root)
+        f = tk.Menu(m, tearoff=0)
+        f.add_command(label="פתח קובץ", accelerator="Enter", command=self.open_selected)
+        f.add_command(label="פתח את התיקייה", command=lambda: self.open_selected(True))
+        f.add_command(label="העתק נתיב", command=self.copy_path)
+        f.add_separator()
+        f.add_command(label="יציאה", command=self.on_close)
+        m.add_cascade(label="קובץ", menu=f)
+
+        s = tk.Menu(m, tearoff=0)
+        for value, label in MODE_LABELS:
+            s.add_radiobutton(label=label, value=value, variable=self.mode,
+                              command=self._mode_from_menu)
+        s.add_separator()
+        s.add_checkbutton(label="לפי סדר המילים", variable=self.ordered,
+                          command=self._options_changed)
+        s.add_checkbutton(label="גם עם אותיות שימוש (והבכלמש)", variable=self.prefixes,
+                          command=self._options_changed)
+        m.add_cascade(label="חיפוש", menu=s)
+
+        d = tk.Menu(m, tearoff=0)
+        d.add_command(label="ניהול תיקיות…", command=self.manage_folders)
+        d.add_command(label="הוסף תיקייה…", command=self.add_folder)
+        d.add_command(label="הוסף את כל המחשב", command=self.add_whole_computer)
+        d.add_separator()
+        d.add_command(label="עדכן את המאגר עכשיו", accelerator="F5", command=self.update_index)
+        d.add_checkbutton(label="עדכן אוטומטית בכל פתיחה", variable=self.auto_update)
+        d.add_command(label="קבצים שלא נקראו…", command=self.show_errors)
+        m.add_cascade(label="תיקיות", menu=d)
+
+        v = tk.Menu(m, tearoff=0)
+        v.add_checkbutton(label="הצג את הקטעים שנמצאו", variable=self.show_preview,
+                          command=self._toggle_preview)
+        m.add_cascade(label="תצוגה", menu=v)
+
+        h = tk.Menu(m, tearoff=0)
+        h.add_command(label="איך מחפשים", accelerator="F1", command=self.show_help)
+        h.add_command(label="אודות", command=lambda: messagebox.showinfo(
+            APP_NAME, f"{APP_NAME} {__version__}\nחיפוש בתוך קבצים, במחשב בלבד.\n\n"
+                      f"המאגר נשמר ב:\n{self.dir}"))
+        m.add_cascade(label="עזרה", menu=h)
+        self.root.configure(menu=m)
+        self.root.bind("<F1>", lambda e: self.show_help())
+
+    # ---------------- small UI helpers
+    def _focus_entry(self):
+        self.entry.focus_set()
+        self.entry.select_range(0, "end")
+
+    def _focus_results(self):
+        kids = self.tree.get_children()
+        if kids:
+            self.tree.focus_set()
+            if not self.tree.selection():
+                self.tree.selection_set(kids[0])
+                self.tree.focus(kids[0])
+
+    def _gap(self):
+        try:
+            return max(0, min(500, int(self.gap.get())))
+        except ValueError:
+            return 5
+
+    def _mode_picked(self, _e=None):
+        label = self.mode_box.get()
+        self.mode.set(next(v for v, lbl in MODE_LABELS if lbl == label))
+        self._sync_mode()
+
+    def _mode_from_menu(self):
+        self.mode_box.set(dict(MODE_LABELS)[self.mode.get()])
+        self._sync_mode()
+
+    def _sync_mode(self):
+        near = self.mode.get() == se.MODE_NEAR
+        for w in self.near_frame.winfo_children():
+            try:
+                w.configure(state="normal" if near else "disabled")
+            except tk.TclError:
+                pass
+        self._options_changed()
+
+    def _options_changed(self):
+        if self.query.get().strip():
+            self.do_search(quiet=True)
+
+    def _on_typing(self, *_):
+        if self.typing_job:
+            self.root.after_cancel(self.typing_job)
+        text = self.query.get().strip()
+        if len(text) < 2:
+            if not text:
+                self._show_hint()
+            return
+        self.typing_job = self.root.after(350, lambda: self.do_search(quiet=True))
+
+    def _toggle_preview(self):
+        if self.show_preview.get():
+            self.panes.add(self.snip_frame, weight=2)
+            self.on_select()
+        else:
+            self.panes.forget(self.snip_frame)
+
+    def _show_hint(self, text=None):
+        """Message in the middle of the empty results list."""
+        self.tree.delete(*self.tree.get_children())
+        self.results = []
+        self._clear_snip()
+        if text is None:
+            n = self.con.execute("SELECT COUNT(*) FROM files").fetchone()[0]
+            text = ("הקלידו מילים לחיפוש בתוך הקבצים" if n else
+                    "המאגר ריק.\nבתפריט \"תיקיות\" אפשר להוסיף תיקייה או את כל המחשב.")
+            self.status.configure(text=f"{n:,} קבצים במאגר")
+        self.hint.configure(text=text)
+        self.hint.place(relx=0.5, rely=0.4, anchor="center")
 
     # ---------------- folders
     def folder_rows(self):
         return self.con.execute("SELECT id, path FROM folders ORDER BY path").fetchall()
 
     def refresh_folders(self):
-        self.folders.delete(*self.folders.get_children())
-        for fid, path in self.folder_rows():
-            mark = "☐" if path in self.unchecked else "☑"
-            self.folders.insert("", "end", iid=str(fid), text=mark, values=(path,))
-        n_files, n_err = self.con.execute(
-            "SELECT COUNT(*), COUNT(error) FROM files").fetchone()
-        self.stats.configure(text=f"{n_files:,} קבצים במאגר" +
-                             (f"\n{n_err:,} לא נקראו" if n_err else ""))
+        roots = [p for _, p in self.folder_rows()]
+        self.recent_places = [p for p in self.recent_places
+                              if any((p + os.sep).startswith(r.rstrip("\\/") + os.sep)
+                                     for r in roots) and p not in roots]
+        current = self.place.get()
+        values = [ALL_PLACES] + roots + self.recent_places
+        self.place.configure(values=values)
+        self.place.set(current if current in values else ALL_PLACES)
+        if not self.query.get().strip():
+            self._show_hint()
+        if self.folders_win and self.folders_win.winfo_exists():
+            self._fill_folders_win()
 
-    def on_folder_click(self, event):
-        iid = self.folders.identify_row(event.y)
-        if not iid:
-            return
-        path = self.folders.set(iid, "path")
-        if path in self.unchecked:
-            self.unchecked.discard(path)
-        else:
-            self.unchecked.add(path)
-        self.folders.item(iid, text="☐" if path in self.unchecked else "☑")
-
-    def checked_folder_ids(self):
-        return {fid for fid, path in self.folder_rows() if path not in self.unchecked}
-
-    def add_folder(self):
-        path = filedialog.askdirectory(title="בחר תיקייה להוספה למאגר")
+    def pick_place(self):
+        """Choose any folder to focus the search on."""
+        path = filedialog.askdirectory(title="באיזו תיקייה לחפש?")
         if not path:
             return
+        path = os.path.normpath(path)
+        roots = [p for _, p in self.folder_rows()]
+        inside = any((path + os.sep).lower().startswith(r.rstrip("\\/").lower() + os.sep)
+                     for r in roots)
+        if not inside:
+            if messagebox.askyesno(APP_NAME, "התיקייה הזו עדיין לא במאגר.\n"
+                                             f"{path}\n\nלהוסיף אותה ולקרוא את הקבצים שבה?"):
+                self._add(path)
+            else:
+                return
+        if path not in roots and path not in self.recent_places:
+            self.recent_places.insert(0, path)
+        self.refresh_folders()
+        self.place.set(path)
+        self._options_changed()
+
+    def _add(self, path):
         msg = add_folder(self.con, path)
         if msg:
             messagebox.showinfo(APP_NAME, msg)
-            return
+            return False
         self.refresh_folders()
         self.update_index()
+        return True
+
+    def add_folder(self):
+        path = filedialog.askdirectory(title="בחר תיקייה להוספה למאגר")
+        if path:
+            self._add(path)
+
+    def add_whole_computer(self):
+        roots = computer_roots()
+        if not messagebox.askyesno(
+                APP_NAME,
+                "להוסיף למאגר את כל המחשב?\n\n" + "   ".join(roots) + "\n\n"
+                "הקריאה הראשונה של כל הקבצים יכולה לקחת זמן רב (אפילו שעות),\n"
+                "והמאגר יתפוס מקום בדיסק. אפשר לחפש כבר תוך כדי הקריאה,\n"
+                "ואפשר לעצור ולהמשיך בפעם אחרת.\n"
+                "תיקיות המערכת של Windows והתוכנות המותקנות מדולגות."):
+            return
+        for r in roots:
+            add_folder(self.con, r)  # folders already inside are merged
+        self.refresh_folders()
+        self.update_index()
+
+    def welcome(self):
+        if self.folder_rows():
+            return
+        win = tk.Toplevel(self.root)
+        win.title(f"ברוכים הבאים ל{APP_NAME}")
+        win.transient(self.root)
+        win.resizable(False, False)
+        frm = ttk.Frame(win, padding=18)
+        frm.pack()
+        ttk.Label(frm, justify="right", anchor="e", text=(
+            "כדי לחפש בתוך הקבצים, התוכנה צריכה קודם לקרוא אותם.\n"
+            "היכן לחפש?")).pack(fill="x", pady=(0, 12))
+
+        def go(fn):
+            win.destroy()
+            fn()
+
+        ttk.Button(frm, text="בכל המחשב", width=34,
+                   command=lambda: go(self.add_whole_computer)).pack(pady=3)
+        ttk.Button(frm, text="בתיקייה שאבחר (מהיר יותר)", width=34,
+                   command=lambda: go(self.add_folder)).pack(pady=3)
+        ttk.Button(frm, text="אחר כך", width=34, command=win.destroy).pack(pady=3)
+        ttk.Label(frm, foreground="gray", justify="right", anchor="e", text=(
+            "אפשר לשנות בכל רגע בתפריט \"תיקיות\".")).pack(fill="x", pady=(10, 0))
+        win.grab_set()
+
+    def manage_folders(self):
+        if self.folders_win and self.folders_win.winfo_exists():
+            self.folders_win.lift()
+            return
+        win = self.folders_win = tk.Toplevel(self.root)
+        win.title(f"{APP_NAME} – תיקיות במאגר")
+        win.geometry("640x360")
+        win.transient(self.root)
+        side = ttk.Frame(win, padding=8)
+        side.pack(side="left", fill="y")
+        for text, cmd in (("הוסף תיקייה…", self.add_folder),
+                          ("הוסף את כל המחשב", self.add_whole_computer),
+                          ("הסר מהמאגר", self.remove_folder),
+                          ("קרא מחדש", self.rebuild_folder),
+                          ("עדכן את המאגר", self.update_index)):
+            ttk.Button(side, text=text, width=20, command=cmd).pack(pady=2)
+        ttk.Button(side, text="סגור", width=20, command=win.destroy).pack(side="bottom")
+        self.folders = ttk.Treeview(win, columns=("count", "path"), show="headings",
+                                    selectmode="browse")
+        self.folders.heading("path", text="תיקייה", anchor="e")
+        self.folders.heading("count", text="קבצים", anchor="e")
+        self.folders.column("path", anchor="e", width=340)
+        self.folders.column("count", anchor="e", width=70, stretch=False)
+        self.folders.pack(fill="both", expand=True, padx=(0, 8), pady=8)
+        self._fill_folders_win()
+
+    def _fill_folders_win(self):
+        self.folders.delete(*self.folders.get_children())
+        counts = dict(self.con.execute("SELECT folder_id, COUNT(*) FROM files GROUP BY folder_id"))
+        for fid, path in self.folder_rows():
+            self.folders.insert("", "end", iid=str(fid),
+                                values=(f"{counts.get(fid, 0):,}", path))
 
     def selected_folder(self):
         sel = self.folders.selection()
         if not sel:
-            messagebox.showinfo(APP_NAME, "בחרו קודם תיקייה מהרשימה.")
+            messagebox.showinfo(APP_NAME, "בחרו קודם תיקייה מהרשימה.", parent=self.folders_win)
             return None
         return int(sel[0]), self.folders.set(sel[0], "path")
 
@@ -324,16 +530,18 @@ class App:
         if self.busy():
             return
         f = self.selected_folder()
-        if f and messagebox.askyesno(APP_NAME, f"להסיר את התיקייה מהמאגר?\n{f[1]}\n\n(הקבצים עצמם לא יימחקו)"):
+        if f and messagebox.askyesno(
+                APP_NAME, f"להסיר את התיקייה מהמאגר?\n{f[1]}\n\n(הקבצים עצמם לא יימחקו)",
+                parent=self.folders_win):
             remove_folder(self.con, f[0])
-            self.unchecked.discard(f[1])
             self.refresh_folders()
 
     def rebuild_folder(self):
         if self.busy():
             return
         f = self.selected_folder()
-        if f and messagebox.askyesno(APP_NAME, f"לקרוא מחדש את כל הקבצים בתיקייה?\n{f[1]}"):
+        if f and messagebox.askyesno(APP_NAME, f"לקרוא מחדש את כל הקבצים בתיקייה?\n{f[1]}",
+                                     parent=self.folders_win):
             self.con.execute("UPDATE files SET mtime=-1 WHERE folder_id=?", (f[0],))
             self.con.commit()
             self.update_index([f[0]])
@@ -348,6 +556,8 @@ class App:
     def update_index(self, folder_ids=None, retry_errors=False):
         if self.index_thread and self.index_thread.is_alive():
             self.rerun_pending = True  # run again when the current update ends
+            return
+        if not self.folder_rows():
             return
         self.cancel_event.clear()
         self.progress.pack(side="left", padx=4)
@@ -386,9 +596,9 @@ class App:
                     self.cancel_btn.pack_forget()
                     self.refresh_folders()
                     if data.get("cancelled"):
-                        msg = "העדכון נעצר."
+                        msg = "העדכון נעצר. אפשר להמשיך אותו מתפריט \"תיקיות\"."
                     else:
-                        msg = (f"המאגר עודכן: {data.get('indexed', 0):,} קבצים נקראו"
+                        msg = (f"המאגר מעודכן: {data.get('indexed', 0):,} קבצים נקראו"
                                f", {data.get('removed', 0):,} הוסרו")
                         if data.get("errors"):
                             msg += f", {data['errors']:,} לא נקראו"
@@ -400,6 +610,8 @@ class App:
                     if self.rerun_pending and not data.get("cancelled"):
                         self.rerun_pending = False
                         self.update_index()
+                    elif self.query.get().strip() and data.get("indexed"):
+                        self.do_search(quiet=True)  # show the newly read files
                 elif kind == "error":
                     last_progress = None
                     self.progress.pack_forget()
@@ -409,17 +621,21 @@ class App:
                     self.show_results(*data)
         except queue.Empty:
             pass
-        if last_progress:
+        if last_progress and not self.cancel_event.is_set():
             kw = last_progress
             if kw.get("phase") == "scan":
                 self.progress.configure(mode="indeterminate")
                 self.progress.step(5)
-                self.status.configure(text=f"סורק תיקיות… {kw.get('found', 0):,} קבצים | {kw.get('path', '')}")
+                self.index_note = f"סורק תיקיות… {kw.get('found', 0):,} קבצים"
             else:
                 self.progress.configure(mode="determinate", maximum=max(1, kw["total"]),
                                         value=kw["done"])
-                self.status.configure(
-                    text=f"קורא קבצים {kw['done']:,} / {kw['total']:,} | {os.path.basename(kw.get('path', ''))}")
+                self.index_note = f"קורא קבצים {kw['done']:,} / {kw['total']:,}"
+            # while results are on screen, keep their count visible too
+            if self.results:
+                self.status.configure(text=f"{self.result_note}   |   {self.index_note}")
+            else:
+                self.status.configure(text=self.index_note)
         self.root.after(150, self.poll)
 
     def show_errors(self):
@@ -449,26 +665,25 @@ class App:
         tv.pack(fill="both", expand=True)
 
     # ---------------- searching
-    def do_search(self):
+    def do_search(self, quiet=False):
+        """quiet=True: called while typing; never pops up a message box."""
+        if self.typing_job:
+            self.root.after_cancel(self.typing_job)
+            self.typing_job = None
         text = self.query.get().strip()
         if not text:
             return
         if not self.folder_rows():
-            messagebox.showinfo(APP_NAME, "עדיין אין תיקיות במאגר. לחצו על \"הוסף תיקייה…\".")
+            if not quiet:
+                self.welcome()
             return
-        try:
-            gap = max(0, int(self.gap.get()))
-        except (tk.TclError, ValueError):
-            gap = 5
-        t = self.type_filter.get()
-        params = dict(mode=self.mode.get(), gap=gap, ordered=self.ordered.get(),
+        place = self.place.get()
+        params = dict(mode=self.mode.get(), gap=self._gap(), ordered=self.ordered.get(),
                       strip_prefixes=self.prefixes.get(),
-                      folder_ids=self.checked_folder_ids(),
-                      exts=TYPE_GROUPS.get(t), name_filter=self.name_filter.get().strip())
+                      exts=TYPE_GROUPS.get(self.type_filter.get()),
+                      path_prefix="" if place == ALL_PLACES else place)
         self.search_seq += 1
         seq = self.search_seq
-        self.status.configure(text="מחפש…")
-        self.root.configure(cursor="watch")
 
         def work():
             t0 = time.time()
@@ -488,27 +703,39 @@ class App:
 
     def show_results(self, seq, res, err, elapsed):
         if seq != self.search_seq:
-            return
-        self.root.configure(cursor="")
-        self.tree.delete(*self.tree.get_children())
-        self._clear_snip()
+            return  # an older search; a newer one is on its way
         if err:
+            self._show_hint(err)
             self.status.configure(text=err)
             return
         results, query, missing = res
+        if missing:
+            msg = "לא נמצא באף קובץ: " + ", ".join(missing)
+            self._show_hint(msg)
+            self.status.configure(text=msg)
+            return
+        if not results:
+            tip = "לא נמצאו קבצים מתאימים."
+            if self.mode.get() != se.MODE_ALL:
+                tip += "\nאפשר להגדיל את מספר המילים שביניהן, או לבחור \"בכל מקום בקובץ\"."
+            self._show_hint(tip)
+            self.status.configure(text="0 קבצים")
+            return
+        self.hint.place_forget()
+        self.tree.delete(*self.tree.get_children())
+        self._clear_snip()
         self.results = results
         self.current_query = query
-        if missing:
-            self.status.configure(text="המילים האלה לא נמצאו באף קובץ: " + ", ".join(missing))
-            return
         self._fill_tree()
-        msg = f"נמצאו {len(results):,} קבצים ({elapsed:.2f} שניות)"
+        self.result_note = f"{len(results):,} קבצים"
         if len(results) >= se.MAX_RESULTS:
-            msg += " – מוצגות התוצאות הראשונות בלבד, כדאי לצמצם את החיפוש"
-        self.status.configure(text=msg)
-        if results:
-            self.tree.selection_set("0")
-            self.tree.focus("0")
+            self.result_note += " (מוצגים הראשונים בלבד, כדאי לצמצם את החיפוש)"
+        self.status.configure(text=self.result_note)
+        self.tree.selection_set("0")
+        self.tree.focus("0")
+
+    result_note = ""
+    index_note = ""
 
     def sort_by(self, col):
         if not self.results:
@@ -525,16 +752,19 @@ class App:
         self._fill_tree()
 
     def _fill_tree(self):
+        group_of = {ext: g for g, exts in TYPE_GROUPS.items() if g in TYPE_COLORS
+                    for ext in exts}
         for i, r in enumerate(self.results):
             folder, name = os.path.split(r.path)
             hits = "" if r.matches is None else len(r.matches)
-            self.tree.insert("", "end", iid=str(i), values=(
+            tag = group_of.get(os.path.splitext(name)[1].lower(), "")
+            self.tree.insert("", "end", iid=str(i), tags=(tag,), values=(
                 time.strftime("%d/%m/%Y %H:%M", time.localtime(r.mtime)),
                 human_size(r.size), hits, folder, name))
 
     def selected_result(self):
         sel = self.tree.selection()
-        return self.results[int(sel[0])] if sel else None
+        return self.results[int(sel[0])] if sel and self.results else None
 
     def _clear_snip(self):
         self.snip.configure(state="normal")
@@ -544,11 +774,11 @@ class App:
 
     def on_select(self, _event=None):
         r = self.selected_result()
-        if not r:
+        if not r or not self.show_preview.get():
             return
         self._clear_snip()
         self.snip_title.configure(text=r.path)
-        if r.matches is None:  # "all words" mode: find the words in this file now
+        if r.matches is None:  # "anywhere in file" mode: find the words in this file now
             r.matches = se.file_matches(self.con, self.current_query, r.file_id)
             self.tree.set(self.tree.selection()[0], "hits", len(r.matches))
         text, starts, ends = load_file_text(self.con, r.file_id)
@@ -584,7 +814,18 @@ class App:
         m.add_command(label="פתח קובץ", command=self.open_selected)
         m.add_command(label="פתח את התיקייה", command=lambda: self.open_selected(True))
         m.add_command(label="העתק נתיב", command=self.copy_path)
+        m.add_command(label="חפש רק בתיקייה הזו", command=self.focus_on_folder)
         m.tk_popup(event.x_root, event.y_root)
+
+    def focus_on_folder(self):
+        r = self.selected_result()
+        if r:
+            path = os.path.dirname(r.path)
+            if path not in self.recent_places:
+                self.recent_places.insert(0, path)
+            self.refresh_folders()
+            self.place.set(path)
+            self._options_changed()
 
     def copy_path(self):
         r = self.selected_result()
@@ -604,6 +845,11 @@ class App:
 
 
 def main():
+    if not single_instance():
+        r = tk.Tk()
+        r.withdraw()
+        messagebox.showinfo(APP_NAME, f"{APP_NAME} כבר פתוח.")
+        return
     root = tk.Tk()
     App(root)
     root.mainloop()

@@ -217,3 +217,22 @@ def test_more_formats(samples):
         p = os.path.join(samples, name)
         if os.path.exists(p):
             assert word in ex.extract(p)
+
+
+def test_path_prefix_filter(tmp_path):
+    for sub in ("a", "ab"):
+        (tmp_path / sub).mkdir()
+        (tmp_path / sub / "f.txt").write_text("מילה משותפת", encoding="utf-8")
+    dbfile = str(tmp_path / "i.db")
+    con = connect(dbfile)
+    add_folder(con, str(tmp_path))
+    Indexer(dbfile, workers=1).run()
+    assert len(se.run_search(con, "משותפת")[0]) == 2
+    res = se.run_search(con, "משותפת", path_prefix=str(tmp_path / "a"))[0]
+    assert [r.path for r in res] == [str(tmp_path / "a" / "f.txt")]
+
+
+def test_computer_roots():
+    from mechapes.index import computer_roots
+    roots = computer_roots()
+    assert roots and all(os.path.isdir(r) for r in roots)

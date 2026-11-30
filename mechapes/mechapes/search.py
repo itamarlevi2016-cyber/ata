@@ -1,4 +1,5 @@
 """Query parsing, term lookup and proximity ("skip") matching."""
+import os
 import re
 from bisect import bisect_left
 from dataclasses import dataclass, field
@@ -132,23 +133,15 @@ def _positions(con, file_ids, term_ids):
     out = {}
     tids = list(term_ids)
     fids = list(file_ids)
-    if len(tids) > 400:  # many wildcard terms: filter term ids in Python
-        tset = set(tids)
-        for i in range(0, len(fids), 400):
-            chunk = fids[i:i + 400]
-            q = ",".join("?" * len(chunk))
-            for tid, fid, blob in con.execute(
-                    f"SELECT term_id, file_id, pos FROM postings WHERE file_id IN ({q})", chunk):
-                if tid in tset:
-                    out.setdefault(fid, []).extend(unpack_ints(blob))
-    else:
-        tq = ",".join("?" * len(tids))
+    for j in range(0, len(tids), 400):
+        tchunk = tids[j:j + 400]
+        tq = ",".join("?" * len(tchunk))
         for i in range(0, len(fids), 400):
             chunk = fids[i:i + 400]
             q = ",".join("?" * len(chunk))
             for fid, blob in con.execute(
                     f"SELECT file_id, pos FROM postings WHERE term_id IN ({tq}) "
-                    f"AND file_id IN ({q})", tids + chunk):
+                    f"AND file_id IN ({q})", tchunk + chunk):
                 out.setdefault(fid, []).extend(unpack_ints(blob))
     for fid in out:
         out[fid] = sorted(set(out[fid]))
@@ -234,7 +227,8 @@ def _non_overlapping(matches):
 
 # ------------------------------------------------------------ main entry
 def run_search(con, query_text, mode=MODE_ALL, gap=5, ordered=True,
-               strip_prefixes=True, folder_ids=None, exts=None, name_filter=""):
+               strip_prefixes=True, folder_ids=None, exts=None, name_filter="",
+               path_prefix=""):
     query = parse_query(query_text)
     for s in query.slots + query.excludes:
         resolve_slot(con, s, strip_prefixes)
@@ -255,6 +249,7 @@ def run_search(con, query_text, mode=MODE_ALL, gap=5, ordered=True,
             candidates -= _files_with(con, s.term_ids)
 
     meta = {}
+    prefix = path_prefix.lower().rstrip("\\/") + os.sep if path_prefix else ""
     fids = list(candidates)
     for i in range(0, len(fids), 500):
         chunk = fids[i:i + 500]
@@ -265,6 +260,8 @@ def run_search(con, query_text, mode=MODE_ALL, gap=5, ordered=True,
             if folder_ids is not None and folder not in folder_ids:
                 continue
             if exts is not None and ext not in exts:
+                continue
+            if prefix and not (path.lower() + os.sep).startswith(prefix):
                 continue
             if name_filter and name_filter.lower() not in path.lower():
                 continue

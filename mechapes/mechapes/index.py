@@ -37,6 +37,10 @@ CREATE TABLE IF NOT EXISTS meta(key TEXT PRIMARY KEY, value TEXT);
 
 SKIP_DIRS = {"$recycle.bin", "system volume information", ".git", ".svn",
              "node_modules", "__pycache__", ".venv", "venv", "appdata"}
+# System folders skipped only at the top of a drive (whole-computer indexing)
+ROOT_SKIP_DIRS = {"windows", "program files", "program files (x86)", "programdata",
+                  "msocache", "recovery", "perflogs", "$windows.~bt", "$windows.~ws",
+                  "windows.old", "proc", "sys", "dev", "usr", "bin", "lib", "var", "etc"}
 MAX_FILE_MB = 200
 FILE_TIMEOUT_S = 120          # a single file may not take longer than this
 MAX_TEXT_CHARS = 60_000_000   # cap on extracted text per file
@@ -152,6 +156,21 @@ def _kill_pool(pool):
             pass
 
 
+def computer_roots():
+    """All fixed drives of this computer (Windows), or the home folder."""
+    if IS_WINDOWS:
+        import ctypes
+        k32 = ctypes.windll.kernel32
+        mask = k32.GetLogicalDrives()
+        roots = []
+        for i in range(26):
+            root = f"{chr(65 + i)}:\\"
+            if mask >> i & 1 and k32.GetDriveTypeW(root) == 3:  # DRIVE_FIXED
+                roots.append(root)
+        return roots
+    return [os.path.expanduser("~")]
+
+
 def _under(path, dirs):
     return any(path == d or path.startswith(d.rstrip("\\/") + os.sep) for d in dirs)
 
@@ -219,6 +238,9 @@ class Indexer:
                 return found, failed, cloud
             dirnames[:] = [d for d in dirnames
                            if d.lower() not in SKIP_DIRS and not d.startswith(".")]
+            sp = short_path(dirpath)
+            if os.path.dirname(sp) == sp:  # top of a drive
+                dirnames[:] = [d for d in dirnames if d.lower() not in ROOT_SKIP_DIRS]
             for fn in filenames:
                 if fn.startswith("~$"):
                     continue  # Office lock/temp files
