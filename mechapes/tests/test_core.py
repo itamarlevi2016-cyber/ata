@@ -241,6 +241,7 @@ def test_computer_roots():
 def test_suffixes_spelling_names(tmp_path):
     (tmp_path / "a.txt").write_text("קראתי בספרים רבים על השולחן", encoding="utf-8")
     (tmp_path / "חשבונית מס.txt").write_text("אין כאן כלום", encoding="utf-8")
+    (tmp_path / 'פירוש הרמב"ם.txt').write_text("ריק", encoding="utf-8")
     dbfile = str(tmp_path / "i.db")
     con = connect(dbfile)
     add_folder(con, str(tmp_path))
@@ -254,6 +255,8 @@ def test_suffixes_spelling_names(tmp_path):
     res, _, missing = se.run_search(con, "חשבונית", in_names=True)
     assert [os.path.basename(r.path) for r in res] == ["חשבונית מס.txt"]
     assert res[0].name_match and not missing
+    res, _, _ = se.run_search(con, "רמבם פירוש", in_names=True)
+    assert len(res) == 1 and "פירוש" in res[0].path
 
 
 def test_old_index_is_migrated(tmp_path):

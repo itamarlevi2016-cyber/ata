@@ -286,6 +286,8 @@ class Indexer:
             tid = row[0] if row else con.execute(
                 "INSERT INTO terms(term, skel) VALUES(?, ?)",
                 (term, skeleton(term))).lastrowid
+            if len(self.term_ids) > 400_000:  # keep memory bounded on huge indexes
+                self.term_ids.clear()
             self.term_ids[term] = tid
         return tid
 
@@ -343,8 +345,6 @@ class Indexer:
         self.progress(phase="index", done=0, total=total, path="")
         if not total:
             return result
-        if total > 200:  # bulk run: preload the vocabulary
-            self.term_ids = dict(con.execute("SELECT term, id FROM terms"))
         info = {p: (fid, m, s, e) for fid, p, m, s, e in todo}
         state = {"done": 0, "errors": 0}
 

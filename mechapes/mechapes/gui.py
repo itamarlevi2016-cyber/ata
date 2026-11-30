@@ -474,8 +474,9 @@ class App:
     def refresh_folders(self):
         roots = [p for _, p in self.folder_rows()]
         self.recent_places = [p for p in self.recent_places
-                              if any((p + os.sep).startswith(r.rstrip("\\/") + os.sep)
-                                     for r in roots) and p not in roots]
+                              if any((p + os.sep).lower().startswith(
+                                  r.rstrip("\\/").lower() + os.sep) for r in roots)
+                              and p not in roots]
         current = self.place.get()
         values = [ALL_PLACES] + roots + self.recent_places
         low = [r.lower() for r in roots]

@@ -267,16 +267,16 @@ def run_search(con, query_text, mode=MODE_ALL, gap=5, ordered=True,
 def _name_search(con, query, allowed):
     """Files whose name contains every query word."""
     words = [[a.replace("*", "").replace("?", "") for a in s.alts] for s in query.slots]
-    first = min((a for a in words[0] if a), key=len, default="")
-    if not first:
+    words = [[a for a in alts if a] for alts in words]
+    if not all(words):
         return []
     out = []
+    # Every file is checked in Python, because names are compared without
+    # niqqud and quote marks (רמב"ם = רמבם), which SQL LIKE cannot do.
     for fid, path, mtime, size, folder, ext in con.execute(
-            "SELECT id, path, mtime, size, folder_id, ext FROM files "
-            "WHERE path LIKE ? ESCAPE '\\'",
-            ("%" + first.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%",)):
-        name = normalize_word(clean_text(os.path.basename(path)))
-        if all(any(a and a in name for a in alts) for alts in words) and allowed(path, folder, ext):
+            "SELECT id, path, mtime, size, folder_id, ext FROM files"):
+        name = normalize_word(os.path.basename(path))
+        if all(any(a in name for a in alts) for alts in words) and allowed(path, folder, ext):
             out.append(Result(fid, path, mtime, size, [], True))
     out.sort(key=lambda r: -r.mtime)
     return out
