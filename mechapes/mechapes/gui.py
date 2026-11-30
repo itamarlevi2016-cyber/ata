@@ -137,7 +137,8 @@ class App:
         # A compact window in the middle of the screen (about 60% of it),
         # whatever the screen size or the Windows display scaling.
         sw, sh = root.winfo_screenwidth(), root.winfo_screenheight()
-        w, h = max(640, int(sw * 0.62)), max(420, int(sh * 0.58))
+        w = min(sw - 40, max(900, int(sw * 0.62)))
+        h = min(sh - 100, max(520, int(sh * 0.58)))
         default = f"{w}x{h}+{(sw - w) // 2}+{max(0, (sh - h) // 2 - 30)}"
         root.geometry(self.settings.get("window", default))
         root.minsize(560, 360)
@@ -236,7 +237,7 @@ class App:
         self.type_filter.pack(side="left")
         self.type_filter.bind("<<ComboboxSelected>>", lambda e: self._options_changed())
         ttk.Button(opts, text="…", width=3, command=self.pick_place).pack(side="left", padx=(6, 2))
-        self.place = ttk.Combobox(opts, state="readonly", width=30, justify="right")
+        self.place = ttk.Combobox(opts, state="readonly", width=20, justify="right")
         self.place.pack(side="left")
         self.place.bind("<<ComboboxSelected>>", self._place_picked)
         ttk.Label(opts, text="חפש ב:").pack(side="left", padx=(8, 3))
@@ -267,13 +268,14 @@ class App:
         self.tree = ttk.Treeview(res_frame, columns=cols, show="headings", selectmode="browse")
         # Only the location column stretches, so the file name (rightmost)
         # always stays visible, even in a narrow window.
-        heads = {"name": ("שם", 260, 140), "folder": ("מיקום", 180, 60),
+        heads = {"name": ("שם", 260, 110), "folder": ("מיקום", 180, 50),
                  "hits": ("התאמות", 60, 50), "size": ("גודל", 75, 60),
-                 "modified": ("תאריך שינוי", 135, 125)}
+                 "modified": ("תאריך שינוי", 130, 100)}
         for c in cols:
             title, w, mw = heads[c]
             self.tree.heading(c, text=title, anchor="e", command=lambda c=c: self.sort_by(c))
-            self.tree.column(c, width=w, minwidth=mw, anchor="e", stretch=c == "folder")
+            self.tree.column(c, width=w, minwidth=mw, anchor="e", stretch=False)
+        self.tree.bind("<Configure>", self._fit_columns)
         for group, color in TYPE_COLORS.items():
             self.tree.tag_configure(group, foreground=color)
         ysb = ttk.Scrollbar(res_frame, orient="vertical", command=self.tree.yview)
@@ -393,6 +395,18 @@ class App:
         m.add_cascade(label="עזרה", menu=h)
         self.root.configure(menu=m)
         self.root.bind("<F1>", lambda e: self.show_help())
+
+    def _fit_columns(self, event):
+        """Share the list's width between the columns so that none is cut
+        off: the three narrow ones keep their size, name and location share
+        the rest."""
+        fixed = {"hits": 60, "size": 75, "modified": 130}
+        rest = max(160, event.width - sum(fixed.values()) - 4)
+        name = max(110, int(rest * 0.45))
+        for col, w in fixed.items():
+            self.tree.column(col, width=w)
+        self.tree.column("name", width=name)
+        self.tree.column("folder", width=max(50, rest - name))
 
     # ---------------- small UI helpers
     def _focus_entry(self):
