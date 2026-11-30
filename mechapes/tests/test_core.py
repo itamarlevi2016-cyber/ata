@@ -241,7 +241,7 @@ def test_computer_roots():
 def test_suffixes_spelling_names(tmp_path):
     (tmp_path / "a.txt").write_text("קראתי בספרים רבים על השולחן", encoding="utf-8")
     (tmp_path / "חשבונית מס.txt").write_text("אין כאן כלום", encoding="utf-8")
-    (tmp_path / 'פירוש הרמב"ם.txt').write_text("ריק", encoding="utf-8")
+    (tmp_path / "פירוש הרמב\u05f4ם.txt").write_text("ריק", encoding="utf-8")
     dbfile = str(tmp_path / "i.db")
     con = connect(dbfile)
     add_folder(con, str(tmp_path))
