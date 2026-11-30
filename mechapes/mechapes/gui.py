@@ -850,7 +850,9 @@ class App:
                 else:
                     chunks.append((text, hit))
             if _HEB_RE.search("".join(t for t, _ in chunks)):
-                chunks.reverse()
+                # RLM marks at both ends keep spaces and punctuation at the
+                # edges of each piece on the correct (right-to-left) side.
+                chunks = [("\u200f" + t + "\u200f", hit) for t, hit in reversed(chunks)]
             out.append(chunks)
         return out
 
