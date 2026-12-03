@@ -353,7 +353,8 @@ def extract_doc(path):
 _MARK_RE = re.compile("[\u0591-\u05C7]")
 
 
-def extract_pdf(path):
+def pdf_pages(path):
+    """Text of every page."""
     import pymupdf
     pages = []
     with pymupdf.open(path) as doc:
@@ -367,8 +368,13 @@ def extract_pdf(path):
             if len(_MARK_RE.findall(t)) > len(t) * 0.05:
                 t = page.get_text("text", flags=pymupdf.TEXT_INHIBIT_SPACES
                                   | pymupdf.TEXT_PRESERVE_WHITESPACE)
-            pages.append(fix_reversed_hebrew(t))
-    return "\n".join(pages)
+            pages.append(fix_reversed_hebrew(t).replace("\f", " "))
+    return pages
+
+
+def extract_pdf(path):
+    # A form feed between the pages lets us tell later which page a match is on.
+    return "\f".join(pdf_pages(path))
 
 
 # ---------------------------------------------------------------- legacy Excel

@@ -269,3 +269,43 @@ def test_old_index_is_migrated(tmp_path):
     old.close()
     con = connect(dbfile)
     assert con.execute("SELECT skel FROM terms").fetchone()[0] == "שלחן"
+
+
+def test_cursor_positions():
+    from mechapes.rtlentry import cursor_offsets
+    m = lambda s: len(s) * 10  # noqa: E731 - every letter 10 wide
+    # Hebrew: position 0 is at the right end, the end of the text at the left
+    assert cursor_offsets("משה העם", m) == [70, 60, 50, 40, 30, 20, 10, 0]
+    assert cursor_offsets("abc", m) == [0, 10, 20, 30]
+    assert cursor_offsets("", m) == [0]
+    # a number inside Hebrew keeps its own order
+    assert cursor_offsets("דף 12", m)[-1] == 20
+
+
+def test_open_at_place(tmp_path):
+    import pymupdf
+    from mechapes import opener
+    pdf = str(tmp_path / "pages.pdf")
+    doc = pymupdf.open()
+    for word in ("alpha", "beta", "gamma"):
+        doc.new_page().insert_text((72, 72), f"page with {word} inside")
+    doc.save(pdf)
+    text = ex.extract(pdf)
+    assert text.count("\f") == 2
+    off = text.index("gamma")
+    assert opener.pdf_page(pdf, text, off) == 3
+    assert opener.pdf_page(pdf, text, text.index("alpha")) == 1
+    # an index made before page marks existed: the PDF is read again
+    old = text.replace("\f", "\n")
+    assert opener.pdf_page(pdf, old, old.index("beta")) == 2
+
+    cmd = opener.pdf_command(r"C:\x\msedge.exe", pdf, 3)
+    assert cmd[1].startswith("file:///") and cmd[1].endswith("#page=3")
+    assert opener.pdf_command(r"C:\x\Acrobat.exe", pdf, 3)[1:3] == ["/A", "page=3"]
+    assert opener.pdf_command(r"C:\x\unknown.exe", pdf, 3) is None
+
+    t = "שורה ראשונה\nויאמר משה אל העם לאמר זכור את היום הזה אשר יצאתם ממצרים\nשורה"
+    a = t.index("משה")
+    passage, word = opener.find_strings(t, a, a + 10, a + 3)
+    assert word == "משה" and passage.startswith("משה אל העם") and "\n" not in passage
+    assert opener.find_strings("a^b c", 0, 5, 3) == ("a^^b c", "a^^b")

@@ -48,6 +48,12 @@ def step3():
     try:
         ok["rows"] = len(app.tree.get_children())
         print("status:", app.status.cget("text"), "rows:", ok["rows"], flush=True)
+        # put the cursor after the first word, to check where it is drawn
+        app.entry.focus_force()
+        app.entry.icursor(3)
+        app.entry._refresh()
+        root.update()
+        print("cursor x:", app.entry._caret.winfo_x(), "of", app.entry.winfo_width(), flush=True)
         root.lift()
         root.attributes("-topmost", True)
         root.update()

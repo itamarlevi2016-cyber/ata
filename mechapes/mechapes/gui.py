@@ -13,8 +13,10 @@ import tkinter as tk
 from tkinter import filedialog, font as tkfont, messagebox, ttk
 
 from . import __version__
+from . import opener
 from . import search as se
 from .extract import TYPE_GROUPS
+from .rtlentry import RtlEntry
 from .index import (Indexer, add_folder, computer_roots, connect, load_file_text,
                     remove_folder)
 
@@ -61,6 +63,7 @@ TYPE_COLORS = {"Word": "#1a4fa0", "PDF": "#a01a1a", "Excel": "#1a7a3a",
                "PowerPoint": "#b8560f", "דואר": "#6a3fa0"}
 
 
+_ONE_LINE_RE = re.compile(r"[\r\n\t\f\x0b]")
 _WORDS_RE = re.compile(r"\S+\s*|\s+")
 _HEB_RE = re.compile("[\u05D0-\u05EA]")
 
@@ -202,8 +205,7 @@ class App:
         bar = ttk.Frame(self.root, padding=(6, 6, 6, 3))
         bar.pack(fill="x")
         self.query = tk.StringVar()
-        self.entry = ttk.Entry(bar, textvariable=self.query, justify="right",
-                               font=(fam, 13))
+        self.entry = RtlEntry(bar, textvariable=self.query, font=(fam, 13))
         self.entry.pack(fill="x", ipady=2)
         self.entry.bind("<Return>", lambda e: self.do_search())
         self.entry.bind("<Down>", lambda e: self._focus_results())
@@ -343,7 +345,8 @@ class App:
     def _build_menu(self):
         m = tk.Menu(self.root)
         f = tk.Menu(m, tearoff=0)
-        f.add_command(label="פתח קובץ", accelerator="Enter", command=self.open_selected)
+        f.add_command(label="פתח במקום שנמצא", accelerator="Enter", command=self.open_selected)
+        f.add_command(label="פתח מההתחלה", command=lambda: self.open_selected(plain=True))
         f.add_command(label="פתח את התיקייה", command=lambda: self.open_selected(True))
         f.add_command(label="העתק נתיב", command=self.copy_path)
         f.add_separator()
@@ -719,6 +722,10 @@ class App:
                     messagebox.showerror(APP_NAME, f"שגיאה בעדכון המאגר:\n{data}")
                 elif kind == "search":
                     self.show_results(*data)
+                elif kind == "note":
+                    self.status.configure(text=data)
+                elif kind == "open_error":
+                    messagebox.showerror(APP_NAME, data)
         except queue.Empty:
             pass
         if last_progress and not self.cancel_event.is_set():
@@ -933,13 +940,13 @@ class App:
     def _render_snippets(self, r, text, starts, ends):
         if r.name_match and not r.matches:
             self.snip.insert("end", "הקובץ נמצא לפי שמו.\n", "sep")
-            self.snip.insert("end", text[:1500].strip() + "\n", "p")
+            self.snip.insert("end", text[:1500].replace("\f", "\n").strip() + "\n", "p")
             return
         snippets = se.make_snippets(text, starts, ends, r.matches)
         for n, (s, hls) in enumerate(snippets):
             if n:
                 self.snip.insert("end", "• • •\n", "sep")
-            s = s.replace("\r", " ").replace("\n", " ").replace("\t", " ")
+            s = _ONE_LINE_RE.sub(" ", s)
             self._insert_lines(s, hls)
             self.snip.insert("end", "\n", "gap")
         if len(r.matches) >= se.MAX_MATCHES_PER_FILE or len(snippets) >= 60:
@@ -955,7 +962,7 @@ class App:
                 hls.append((starts[p], ends[p], f"m{k}" if j == 0 else None))
         hls.sort(key=lambda h: h[0])
         cut = len(text) > self.DOC_LIMIT
-        text = text[:self.DOC_LIMIT]
+        text = text[:self.DOC_LIMIT].replace("\f", "\n")  # page breaks
         i, pos, blank = 0, 0, False
         for para in text.split("\n"):
             a, b = pos, pos + len(para)
@@ -1002,7 +1009,7 @@ class App:
             self.snip.tag_bind(tag, "<Double-1>", lambda e, i=i: (
                 self._pick_result(i), self.open_selected()))
             for s, hls in se.make_snippets(text, starts, ends, r.matches, limit=per_file):
-                s = s.replace("\r", " ").replace("\n", " ").replace("\t", " ")
+                s = _ONE_LINE_RE.sub(" ", s)
                 self._insert_lines(s, hls)
             shown += 1
         if shown < sum(1 for r in self.results if r.matches is None or r.matches):
@@ -1087,10 +1094,39 @@ class App:
             self.root.after_cancel(self._resize_job)
         self._resize_job = self.root.after(250, self.on_select)
 
-    def open_selected(self, folder=False):
+    def open_selected(self, folder=False, plain=False):
+        """Open the selected file. By default it opens at the place that was
+        found (the match being viewed, or the first one)."""
         r = self.selected_result()
-        if r:
+        if not r:
+            return
+        if folder or plain:
             open_path(r.path, select=folder)
+            return
+        if r.matches is None:
+            r.matches = se.file_matches(self.con, self.current_query, r.file_id)
+        match = None
+        if r.matches:
+            k = 0
+            if self.view.get() == "doc" and self.nav_tags and self.show_preview.get():
+                k = int(self.nav_tags[self.nav_i][1:])
+            match = r.matches[min(k, len(r.matches) - 1)]
+        path, file_id = r.path, r.file_id
+
+        def work():
+            try:
+                con = connect(self.db_path)
+                try:
+                    text, starts, ends = load_file_text(con, file_id)
+                finally:
+                    con.close()
+                note = opener.open_at(path, text, starts, ends, match)
+                if note:
+                    self.msgs.put(("note", note))
+            except OSError as e:
+                self.msgs.put(("open_error", f"לא ניתן לפתוח:\n{path}\n\n{e}"))
+
+        threading.Thread(target=work, daemon=True).start()
 
     def on_right_click(self, event):
         iid = self.tree.identify_row(event.y)
@@ -1098,7 +1134,8 @@ class App:
             return
         self.tree.selection_set(iid)
         m = tk.Menu(self.root, tearoff=0)
-        m.add_command(label="פתח קובץ", command=self.open_selected)
+        m.add_command(label="פתח במקום שנמצא", command=self.open_selected)
+        m.add_command(label="פתח מההתחלה", command=lambda: self.open_selected(plain=True))
         m.add_command(label="פתח את התיקייה", command=lambda: self.open_selected(True))
         m.add_command(label="העתק נתיב", command=self.copy_path)
         m.add_command(label="חפש רק בתיקייה הזו", command=self.focus_on_folder)
