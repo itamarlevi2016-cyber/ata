@@ -162,7 +162,11 @@ class RtlEntry(tk.Entry):
         x = self._text_left() + offsets[i]
         h = self._font.metrics("linespace")
         y = max(1, (self.winfo_height() - h) // 2)
-        x = min(max(x - 1, 1), self.winfo_width() - 3)
+        # sit just outside the letter the cursor follows: to its left for a
+        # Hebrew letter, to its right for a Latin one
+        text = self.get()
+        after_hebrew = bool(text) and bidi_levels(text)[max(i - 1, 0)] % 2 == 1
+        x = min(max(x - (3 if after_hebrew and i else 1), 1), self.winfo_width() - 3)
         self._caret.place(x=x, y=y, width=2, height=h)
         self._on = True
         self._caret.configure(background="#000000")
