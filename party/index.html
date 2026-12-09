@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ערב חידות לילדים</title>
-<meta name="claude:search" content="תוכנית למסיבת ילדים ונוער בגילאי 10 עד 19 עם משחק חידות מוכן להקרנה. לוח שעשועון בסגנון קטגוריות וניקוד, טיימר, לוח תוצאות לקבוצות ותשובות שנחשפות בלחיצה. כולל לוח זמנים לערב, רשימת ציוד וטיפים למנחה.">
+<meta name="claude:search" content="תוכנית למסיבת ילדים ונוער בגילאי 10 עד 19 עם משחק חידות מוכן להקרנה. לוח שעשועון בסגנון קטגוריות וניקוד, טיימר, לוח תוצאות לקבוצות ותשובות שנחשפות בלחיצה. כולל מאגר של כ-70 חידות שהמנחה בוחר מהן ומשבץ לכל ניקוד, לוח זמנים לערב, רשימת ציוד וטיפים למנחה.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800&family=Assistant:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -73,6 +73,28 @@ select{font:16px Assistant;min-height:44px;border-radius:10px;padding:0 10px}
 @media(max-width:760px){.grid2{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.board{grid-template-columns:repeat(3,minmax(0,1fr))}.cat{min-height:50px}}
 @media(prefers-reduced-motion:reduce){.cell{transition:none}}
+/* editor */
+.ed{background:var(--panel);border-bottom:1px solid var(--line)}
+.ed h2{font-size:clamp(26px,3.4vw,38px);margin-bottom:6px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}
+.tabs button{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.tabs button.on{background:var(--deep);border-color:var(--deep);color:#fff}
+.tabs small{font-weight:400;opacity:.75}
+.qrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 18px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.qrow p{margin:0;font-weight:600}
+.qrow .a{font-weight:400;color:var(--mut);font-size:15px}
+.seg{display:flex;gap:4px;flex-wrap:wrap}
+.seg button{min-width:52px;min-height:40px;padding:0 8px;background:transparent;color:var(--ink);border:1.5px solid var(--line);font-variant-numeric:tabular-nums}
+.seg button.sug{border-style:dashed;border-color:var(--mut)}
+.seg button.on{background:var(--card);border:1.5px solid var(--card2);color:#3b2a00}
+.seg button.off.on{background:var(--line);border-color:var(--line);color:var(--ink)}
+.qrow .del{background:transparent;color:var(--acc);min-height:32px;padding:0 6px;font-size:14px}
+.add{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1.3fr) auto;gap:8px;margin-top:18px}
+.add input{font:16px Assistant;min-height:44px;border:1.5px solid var(--line);border-radius:10px;padding:0 12px;background:var(--bg);color:var(--ink)}
+.add button{background:var(--deep);color:#fff}
+.edbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-top:16px}
+.edbar button{background:transparent;color:var(--ink);border:2px solid var(--line)}
+@media(max-width:700px){.qrow{grid-template-columns:minmax(0,1fr)}.add{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
 <body>
@@ -83,7 +105,7 @@ select{font:16px Assistant;min-height:44px;border-radius:10px;padding:0 10px}
       <h1>לוח החידות הגדול</h1>
       <p>מקרינים על הטלוויזיה, מתחלקים לקבוצות, וכל קבוצה בתורה בוחרת קטגוריה וניקוד. 100 קל לצעירים, 400 קשה לגדולים.</p>
     </div>
-    <button class="ghost" id="reset">משחק חדש</button>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><a href="#choose" class="ghost" style="display:inline-grid;place-items:center;min-height:44px;padding:0 16px;border-radius:12px;border:2px solid #fff;color:#fff;text-decoration:none;font-weight:600">בחירת חידות</a><button class="ghost" id="reset">משחק חדש</button></div>
   </div>
   <div class="board" id="board"></div>
   <p class="lvl">כלל הגילאים: בשאלות של 100 ו-200 עונה רק מי שמתחת לגיל 14 בקבוצה. בשאלות 300 ו-400 כולם מתייעצים.</p>
@@ -111,6 +133,21 @@ select{font:16px Assistant;min-height:44px;border-radius:10px;padding:0 10px}
     <div class="qbtns award" id="award"></div>
   </div>
 </div>
+
+<section class="band ed" id="choose">
+<div class="wrap">
+  <h2>בחירת חידות וניקוד</h2>
+  <p class="sub">בכל קטגוריה בוחרים איזו חידה תהיה ב-100, ב-200, ב-300 וב-400. מסגרת מקווקוות היא ההמלצה שלנו, אבל אתה מכיר את הילדים. בחירה בניקוד שכבר תפוס מעבירה את החידה הקודמת ל"לא בלוח". הבחירות נשמרות במחשב הזה, אז כדאי לבחור במחשב שיחובר לטלוויזיה.</p>
+  <div class="tabs" id="tabs"></div>
+  <div id="qlist"></div>
+  <form class="add" id="addf">
+    <input id="addq" placeholder="חידה משלך" aria-label="חידה חדשה" required>
+    <input id="adda" placeholder="התשובה" aria-label="תשובה" required>
+    <button>הוסף לקטגוריה</button>
+  </form>
+  <div class="edbar"><span class="note" id="edstat"></span><button id="rec" type="button">חזרה להמלצה</button></div>
+</div>
+</section>
 
 <section class="band plan">
 <div class="wrap">
@@ -140,7 +177,7 @@ select{font:16px Assistant;min-height:44px;border-radius:10px;padding:0 10px}
         <li>תשובה יצירתית ומשכנעת יכולה לקבל חצי ניקוד. אתה השופט.</li>
         <li>הניקוד נשמר בדפדפן, אז רענון בטעות לא מוחק את המשחק.</li>
       </ul></div>
-      <p class="note">החידות בלוח הן דוגמה מוכנה לשימוש. אפשר לבקש מקלוד להחליף קטגוריה או להוסיף חידות משלך.</p>
+      <p class="note">את החידות ואת הניקוד בוחרים באזור "בחירת חידות וניקוד" למעלה. יש בו מעל 70 חידות, ואפשר להוסיף חידות משלך.</p>
     </div>
   </div>
 </div>
@@ -148,51 +185,98 @@ select{font:16px Assistant;min-height:44px;border-radius:10px;padding:0 10px}
 
 <script>
 {
-const CATS=[
- {n:'חידות היגיון',q:[
-  ['מה עולה כל הזמן ואף פעם לא יורד?','הגיל'],
-  ['לאבא של דני יש שלושה בנים: אבי, בני, ו...?','דני','הוא הבן השלישי'],
-  ['ככל שלוקחים ממנו יותר, הוא נעשה גדול יותר. מה זה?','בור'],
-  ['נכנסת לבקתה חשוכה עם גפרור אחד. יש שם נר, מנורת נפט ואח עם עצים. מה תדליק קודם?','את הגפרור']]},
- {n:'מספרים',q:[
-  ['כמה פעמים אפשר להחסיר 5 מתוך 25?','פעם אחת','אחרי זה כבר מחסירים מ-20'],
-  ['חצי של 2 ועוד 2, כמה זה?','3'],
-  ['בקבוק ופקק עולים יחד שקל ועשר אגורות. הבקבוק יקר מהפקק בשקל אחד בדיוק. כמה עולה הפקק?','5 אגורות','הבקבוק 1.05, הפקק 0.05. לא 10 אגורות!'],
-  ['5 מכונות מייצרות 5 צעצועים ב-5 דקות. כמה זמן ייקח ל-100 מכונות לייצר 100 צעצועים?','5 דקות','כל מכונה מייצרת צעצוע אחד ב-5 דקות']]},
- {n:'מילים',q:[
-  ['יש לו שיניים, אבל הוא אף פעם לא נושך. מה זה?','מסרק'],
-  ['איזו מילה כתובה "לא נכון" בכל מילון?','המילה "לא נכון"'],
-  ['תוך 30 שניות: מצאו 3 מילים בעברית שנקראות אותו דבר מימין ומשמאל','למשל: אבא, אמא, שמש, תות, דוד, גג'],
-  ['יש לי ערים בלי בתים, נהרות בלי מים ויערות בלי עצים. מה אני?','מפה']]},
- {n:'תנ"ך ויהדות',q:[
-  ['כמה שבטים היו בעם ישראל?','12'],
-  ['מי היה המלך הראשון של ישראל?','שאול'],
-  ['איזה נביא עלה השמימה בסערה במרכבת אש?','אליהו הנביא'],
-  ['באיזו מגילה בתנ"ך לא מופיע שם ה\' אפילו פעם אחת?','מגילת אסתר','יש אומרים שגם בשיר השירים']]},
- {n:'חנוכה',q:[
-  ['מה כתוב על סביבון בארץ ישראל?','נס גדול היה פה','בחוץ לארץ: נס גדול היה שם'],
-  ['כמה ימים דלק פך השמן הקטן?','שמונה ימים'],
-  ['כמה נרות מדליקים בכל ימי החנוכה יחד, בלי השמש?','36','עם השמש: 44'],
-  ['איך קראו לאבא של יהודה המכבי?','מתתיהו בן יוחנן הכהן']]},
- {n:'ידע כללי',q:[
-  ['איזה כוכב הכי קרוב לכדור הארץ?','השמש'],
-  ['מה היונק הגדול ביותר בעולם?','הלווייתן הכחול'],
-  ['באיזו יבשת נמצאת מצרים?','אפריקה'],
-  ['מהו ההר הגבוה ביותר בשטח ישראל?','החרמון','מצפה שלגים, בערך 2,236 מטר']]}
-];
+const CATS=['חידות היגיון','מספרים','מילים','תנ"ך ויהדות','חנוכה','ידע כללי'];
+// [קטגוריה, ניקוד מומלץ, חידה, תשובה, הערה]
+const BANK=[
+[0,100,'מה עולה כל הזמן ואף פעם לא יורד?','הגיל'],
+[0,100,'יש לו ראש ויש לו רגליים, אבל אין לו גוף. מה זה?','מיטה'],
+[0,200,'לאבא של דני יש שלושה בנים: אבי, בני, ו...?','דני','הוא הבן השלישי'],
+[0,200,'ככל שלוקחים ממנו יותר, הוא נעשה גדול יותר. מה זה?','בור'],
+[0,200,'מה נשבר ברגע שאומרים את השם שלו?','השקט'],
+[0,300,'מה שייך לך, אבל אחרים משתמשים בו הרבה יותר ממך?','השם שלך'],
+[0,300,'נכנסת לבקתה חשוכה עם גפרור אחד. יש שם נר, מנורת נפט ואח עם עצים. מה תדליק קודם?','את הגפרור'],
+[0,300,'רכבת חשמלית נוסעת צפונה והרוח נושבת דרומה. לאן הולך העשן?','אין עשן','זו רכבת חשמלית'],
+[0,300,'אדם נפל מסולם של 10 מטרים ולא נפגע בכלל. איך?','הוא נפל מהשלב התחתון'],
+[0,400,'כמה חיות מכל סוג לקח משה לתיבה?','אף אחת','נח לקח, לא משה'],
+[0,400,'בחדר יש 4 פינות. בכל פינה יושב חתול, ומול כל חתול יושבים 3 חתולים. כמה חתולים בחדר?','4'],
+[0,400,'הרופא נתן לך 3 כדורים וביקש לקחת כדור כל חצי שעה. כמה זמן ייקח לך לגמור אותם?','שעה','כדור עכשיו, אחרי חצי שעה, ואחרי שעה'],
+[1,100,'חצי של 2 ועוד 2, כמה זה?','3'],
+[1,100,'כמה רגליים יש ל-3 תרנגולות ו-2 כלבים יחד?','14','6 ועוד 8'],
+[1,100,'כמה דקות יש בשעה וחצי?','90'],
+[1,200,'יש לך 3 תפוחים ולקחת מהם 2. כמה תפוחים יש לך?','2','אלה שלקחת'],
+[1,200,'לרועה היו 17 כבשים. כולן ברחו חוץ מ-9. כמה נשארו?','9'],
+[1,200,'כמה זה כל המספרים מ-1 עד 10 ביחד?','55'],
+[1,300,'כמה פעמים אפשר להחסיר 5 מתוך 25?','פעם אחת','אחרי זה כבר מחסירים מ-20'],
+[1,300,'מה המספר הבא בסדרה: 1, 1, 2, 3, 5, 8, ...?','13','כל מספר הוא סכום שני הקודמים'],
+[1,400,'בקבוק ופקק עולים יחד שקל ועשר אגורות. הבקבוק יקר מהפקק בשקל אחד בדיוק. כמה עולה הפקק?','5 אגורות','הבקבוק 1.05, הפקק 0.05. לא 10 אגורות!'],
+[1,400,'5 מכונות מייצרות 5 צעצועים ב-5 דקות. כמה זמן ייקח ל-100 מכונות לייצר 100 צעצועים?','5 דקות','כל מכונה מייצרת צעצוע אחד ב-5 דקות'],
+[1,400,'כמה פעמים מופיעה הספרה 9 כשכותבים את כל המספרים מ-1 עד 100?','20','10 פעמים בספרת האחדות (9, 19 ... 99) ועוד 10 בספרת העשרות (90 עד 99)'],
+[2,100,'יש לו שיניים, אבל הוא אף פעם לא נושך. מה זה?','מסרק'],
+[2,100,'יש לו ארבע רגליים, אבל הוא אף פעם לא הולך. מה זה?','שולחן','גם כיסא נחשב'],
+[2,200,'יש לה עין אחת, ובכל זאת היא לא רואה כלום. מה זאת?','מחט'],
+[2,200,'מה נעשה רטוב יותר ככל שהוא מייבש?','מגבת'],
+[2,200,'תוך 30 שניות: מצאו 3 מילים בעברית שנקראות אותו דבר מימין ומשמאל','למשל: אבא, אמא, שמש, תות, דוד, גג'],
+[2,300,'איזו מילה כתובה "לא נכון" בכל מילון?','המילה "לא נכון"'],
+[2,300,'מצאו מילה שהיא גם בעל חיים וגם חלק של מחשב','עכבר'],
+[2,400,'יש לי ערים בלי בתים, נהרות בלי מים ויערות בלי עצים. מה אני?','מפה'],
+[3,100,'כמה שבטים היו בעם ישראל?','12'],
+[3,100,'מי בנה את התיבה לפני המבול?','נח'],
+[3,100,'כמה ספרים יש בתורה?','5'],
+[3,100,'כמה שנים הלכו בני ישראל במדבר?','40'],
+[3,200,'מי היה המלך הראשון של ישראל?','שאול'],
+[3,200,'איזה נביא נבלע בבטן של דג גדול?','יונה'],
+[3,200,'מי חלם על סולם שמלאכים עולים ויורדים בו?','יעקב'],
+[3,200,'מה השמות של האח והאחות של משה?','אהרן ומרים'],
+[3,300,'איזה נביא משח למלכים גם את שאול וגם את דוד?','שמואל'],
+[3,300,'מי היה הבן הבכור של יעקב?','ראובן'],
+[3,300,'כמה סדרים יש במשנה?','6','זרעים, מועד, נשים, נזיקין, קדשים, טהרות'],
+[3,300,'איזה נביא עלה השמימה בסערה?','אליהו הנביא'],
+[3,400,'באיזו מגילה בתנ"ך לא מופיע שם ה\' אפילו פעם אחת?','מגילת אסתר','יש אומרים שגם בשיר השירים'],
+[3,400,'איזה שבט לא קיבל נחלה של אדמה בארץ ישראל?','שבט לוי'],
+[3,400,'כמה מסכתות יש במשנה?','63'],
+[4,100,'מה כתוב על סביבון בארץ ישראל?','נס גדול היה פה','בחוץ לארץ: נס גדול היה שם'],
+[4,100,'כמה ימים חוגגים את חנוכה?','שמונה'],
+[4,100,'איך קוראים לנר שמדליקים בעזרתו את שאר הנרות?','השמש'],
+[4,100,'בחנוכה מספרים על נס שקרה עם פך קטן. מה היה בתוכו?','שמן זית טהור'],
+[4,200,'באיזה תאריך עברי מתחילה חנוכה?','כ"ה בכסלו'],
+[4,200,'איך קראו למלך היווני שגזר גזירות על היהודים?','אנטיוכוס'],
+[4,300,'כמה נרות מדליקים בכל ימי החנוכה יחד, בלי השמש?','36','עם השמש: 44'],
+[4,300,'איך קראו לאבא של יהודה המכבי?','מתתיהו בן יוחנן הכהן'],
+[4,300,'באיזה מקום התחיל מרד החשמונאים?','מודיעין'],
+[4,300,'לפי המסורת, "מכבי" הם ראשי תיבות של איזה פסוק?','מי כמוכה באלים ה\''],
+[4,400,'כמה בנים היו למתתיהו?','5','יוחנן, שמעון, יהודה, אלעזר ויונתן'],
+[4,400,'איך קוראים לגיבורה היהודייה שמסופר עליה שהצילה את עירה ונקשרת לחנוכה?','יהודית'],
+[4,400,'באיזה חודש עברי מסתיימת חנוכה?','טבת'],
+[5,100,'איזה כוכב הכי קרוב לכדור הארץ?','השמש'],
+[5,100,'מה בירת צרפת?','פריז'],
+[5,100,'כמה צבעים יש בקשת בענן?','7'],
+[5,100,'באיזו יבשת נמצאת מצרים?','אפריקה'],
+[5,200,'מה היונק הגדול ביותר בעולם?','הלווייתן הכחול'],
+[5,200,'איזה מקום בישראל הוא הנמוך ביותר על פני כדור הארץ?','ים המלח'],
+[5,200,'באיזו שנה לועזית קמה מדינת ישראל?','1948','תש"ח'],
+[5,300,'מהו ההר הגבוה ביותר בשטח ישראל?','החרמון','מצפה שלגים, בערך 2,236 מטר'],
+[5,300,'מהו כוכב הלכת הגדול ביותר במערכת השמש?','צדק'],
+[5,300,'כמה יבשות יש בעולם?','7','יש שסופרים 6'],
+[5,400,'כמה עצמות יש בגוף של אדם מבוגר?','206'],
+[5,400,'מה הסימן הכימי של זהב?','Au']
+].map((r,i)=>({id:'b'+i,c:r[0],l:r[1],q:r[2],a:r[3],n:r[4]||''}));
 const PTS=[100,200,300,400];
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const KEY='party-quiz-v1';
+const KEY='party-quiz-v2';
+const recPick=()=>{const p={};CATS.forEach((_,ci)=>PTS.forEach(v=>{const q=BANK.find(b=>b.c===ci&&b.l===v);if(q)p[q.id]=v}));return p};
+const fresh=()=>({used:{},n:3,secs:60,pick:recPick(),custom:[],teams:['הסביבונים','המכבים','הלביבות','הפכים','החשמונאים','הנרות'].map(n=>({n,s:0}))});
 let st;
-const fresh=()=>({used:{},n:3,secs:60,teams:['הסביבונים','המכבים','הלביבות','הפכים','החשמונאים','הנרות'].map(n=>({n,s:0}))});
-try{st=JSON.parse(localStorage.getItem(KEY))||fresh()}catch(e){st=fresh()}
+try{st=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!st||!st.pick){st=fresh();try{const o=JSON.parse(localStorage.getItem('party-quiz-v1'));if(o&&o.teams)o.teams.forEach((t,i)=>{if(st.teams[i])st.teams[i].n=t.n})}catch(e){}}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+const all=()=>BANK.concat(st.custom);
+const at=(ci,v)=>all().find(q=>q.c===ci&&st.pick[q.id]===v);
 
 function drawBoard(){
-  let h=CATS.map(c=>`<div class="cat">${esc(c.n)}</div>`).join('');
-  PTS.forEach((p,r)=>{CATS.forEach((c,ci)=>{const id=ci+'-'+r,u=st.used[id];
-    h+=`<button class="cell${u?' used':''}" data-id="${id}" aria-label="${esc(c.n)} ${p}"${u?' disabled':''}>${p}</button>`})});
+  let h=CATS.map(c=>`<div class="cat">${esc(c)}</div>`).join('');
+  PTS.forEach(p=>CATS.forEach((c,ci)=>{const id=ci+'-'+p,q=at(ci,p),u=st.used[id]||!q;
+    h+=`<button class="cell${u?' used':''}" data-id="${id}" aria-label="${esc(c)} ${p}"${u?' disabled':''}>${q?p:'—'}</button>`}));
   $('#board').innerHTML=h;
 }
 function drawTeams(){
@@ -200,14 +284,37 @@ function drawTeams(){
   $('#teams').innerHTML=t.map((x,i)=>`<div class="team${max>0&&x.s===max?' lead':''}"><div><input value="${esc(x.n)}" data-i="${i}" aria-label="שם קבוצה ${i+1}"><b>${x.s}</b></div><div class="adj"><button data-i="${i}" data-d="50" aria-label="הוסף 50">+</button><button data-i="${i}" data-d="-50" aria-label="הורד 50">−</button></div></div>`).join('');
   $('#nteams').value=st.n;$('#secs').value=st.secs;
 }
+let tab=0;
+function drawEd(){
+  $('#tabs').innerHTML=CATS.map((c,i)=>{const k=PTS.filter(v=>at(i,v)).length;return `<button type="button" data-t="${i}" class="${i===tab?'on':''}">${esc(c)} <small>${k}/4</small></button>`}).join('');
+  const qs=all().filter(q=>q.c===tab).sort((a,b)=>(a.l||999)-(b.l||999));
+  $('#qlist').innerHTML=qs.map(q=>{const cur=st.pick[q.id]||0;
+    return `<div class="qrow"><div><p>${esc(q.q)}</p><div class="a">תשובה: ${esc(q.a)}${q.n?' · '+esc(q.n):''}${q.own?` <button class="del" data-del="${q.id}">מחק</button>`:''}</div></div>
+    <div class="seg" role="group" aria-label="ניקוד">${[0,...PTS].map(v=>`<button type="button" data-q="${q.id}" data-v="${v}" class="${v?'':'off'}${cur===v?' on':''}${v&&q.l===v?' sug':''}" aria-pressed="${cur===v}">${v||'לא בלוח'}</button>`).join('')}</div></div>`}).join('');
+  const miss=[];CATS.forEach((c,i)=>PTS.forEach(v=>{if(!at(i,v))miss.push(c+' '+v)}));
+  $('#edstat').textContent=miss.length?'משבצות ריקות בלוח: '+miss.join(', '):'כל 24 המשבצות בלוח מלאות.';
+}
+function setPick(id,v){
+  const q=all().find(x=>x.id===id);if(!q)return;
+  if(v){const o=at(q.c,v);if(o&&o.id!==id)delete st.pick[o.id];st.pick[id]=v}else delete st.pick[id];
+  save();drawEd();drawBoard();
+}
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){tab=+b.dataset.t;drawEd()}});
+$('#qlist').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.del){st.custom=st.custom.filter(q=>q.id!==b.dataset.del);delete st.pick[b.dataset.del];save();drawEd();drawBoard();return}
+  setPick(b.dataset.q,+b.dataset.v)});
+$('#addf').addEventListener('submit',e=>{e.preventDefault();const q=$('#addq').value.trim(),a=$('#adda').value.trim();if(!q||!a)return;
+  st.custom.push({id:'c'+Date.now(),c:tab,l:0,q,a,n:'',own:1});$('#addq').value='';$('#adda').value='';save();drawEd()});
+$('#rec').onclick=()=>{st.pick=recPick();save();drawEd();drawBoard()};
+
 let cur=null,left=0,tick=null;
 function stopT(){clearInterval(tick);tick=null;$('#tbtn').textContent='המשך טיימר'}
 function runT(){clearInterval(tick);$('#tbtn').textContent='עצור טיימר';tick=setInterval(()=>{left--;showT();if(left<=0){clearInterval(tick);tick=null;$('#tbtn').textContent='הזמן נגמר'}},1000)}
 function showT(){const t=$('#timer');t.textContent=Math.max(left,0);t.classList.toggle('low',left<=10)}
 function open(id){
-  const[ci,r]=id.split('-').map(Number),c=CATS[ci],q=c.q[r];cur={id,p:PTS[r]};
-  $('#qcat').textContent=c.n;$('#qpts').textContent=PTS[r]+' נקודות';$('#qtext').textContent=q[0];
-  const a=$('#ans');a.classList.remove('on');a.innerHTML=esc(q[1])+(q[2]?`<small>${esc(q[2])}</small>`:'');
+  const[ci,p]=id.split('-').map(Number),q=at(ci,p);if(!q)return;cur={id,p};
+  $('#qcat').textContent=CATS[ci];$('#qpts').textContent=p+' נקודות';$('#qtext').textContent=q.q;
+  const a=$('#ans');a.classList.remove('on');a.innerHTML=esc(q.a)+(q.n?`<small>${esc(q.n)}</small>`:'');
   $('#award').innerHTML='';left=st.secs;showT();$('#modal').classList.add('on');runT();$('#show').focus();
 }
 function reveal(){stopT();$('#ans').classList.add('on');
@@ -228,9 +335,10 @@ $('#nteams').onchange=e=>{st.n=+e.target.value;save();drawTeams()};
 $('#secs').onchange=e=>{st.secs=+e.target.value;save()};
 let armed=false;
 $('#reset').onclick=e=>{if(!armed){armed=true;e.target.textContent='בטוח? לחץ שוב';setTimeout(()=>{armed=false;e.target.textContent='משחק חדש'},3000);return}
-  const names=st.teams.map(t=>t.n);st=fresh();st.teams.forEach((t,i)=>t.n=names[i]);armed=false;e.target.textContent='משחק חדש';save();drawBoard();drawTeams()};
-drawBoard();drawTeams();
+  st.used={};st.teams.forEach(t=>t.s=0);armed=false;e.target.textContent='משחק חדש';save();drawBoard();drawTeams()};
+drawBoard();drawTeams();drawEd();
 }
 </script>
+
 </body>
 </html>
