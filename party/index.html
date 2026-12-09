@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ערב חידות לילדים</title>
+<meta name="claude:search" content="תוכנית למסיבת ילדים ונוער בגילאי 10 עד 19 עם משחק חידות מוכן להקרנה. לוח שעשועון בסגנון קטגוריות וניקוד, טיימר, לוח תוצאות לקבוצות ותשובות שנחשפות בלחיצה. כולל לוח זמנים לערב, רשימת ציוד וטיפים למנחה.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800&family=Assistant:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: עליז, משפחתי, מנחה שעשועון בסלון
+   IDEA: לוח שעשועון טלוויזיה שמוקרן על המסך בסלון
+   PICTURE: הלוח עצמו, 6 קטגוריות × 4 דרגות, כרטיסים שנהפכים לחידה
+   COLOUR and TYPE: ירוק-טורקיז עמוק, כרטיסים בצהוב חם, אדום-אלמוג להדגשה; Rubik לכותרות, Assistant לטקסט
+   LAYOUT: כותרת קטנה, לוח, קבוצות וניקוד מתחת, ואחר כך תוכנית הערב */
+:root{color-scheme:light dark;--bg:light-dark(#f3f7f6,#081c1d);--ink:light-dark(#0d2526,#e9f3f1);--deep:#0f3d3e;--deep2:#0a2c2d;--card:#ffd24a;--card2:#f2b821;--acc:#ff5a4e;--mut:light-dark(#4d6667,#9bb5b3);--line:light-dark(#d5e2e0,#1d3d3e);--panel:light-dark(#fff,#0f2a2b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Assistant,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Rubik,system-ui,sans-serif;line-height:1.1;margin:0;text-wrap:balance}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.stage{background:var(--deep);color:#fff}
+.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between;margin-bottom:22px}
+.top h1{font-size:clamp(30px,4.6vw,48px)}
+.top p{margin:6px 0 0;color:#bfe0dc;max-width:60ch}
+button{font:600 16px Assistant,sans-serif;min-height:44px;border-radius:12px;border:0;cursor:pointer;padding:0 16px}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.ghost{background:transparent;color:inherit;border:2px solid currentColor;opacity:.85}
+.board{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+.cat{font:700 clamp(13px,1.5vw,17px) Rubik,sans-serif;text-align:center;padding:12px 6px;background:var(--deep2);border-radius:12px;display:grid;place-items:center;min-height:62px}
+.cell{background:linear-gradient(#ffdc6a,var(--card2));color:#3b2a00;font:800 clamp(22px,3.2vw,38px) Rubik,sans-serif;border-radius:14px;min-height:clamp(64px,9vw,100px);box-shadow:0 5px 0 #b7860a,0 10px 18px #0004;transition:transform .15s}
+.cell:hover{transform:translateY(-3px)}
+.cell.used{background:#174a4b;color:#3f7372;box-shadow:none;cursor:default;transform:none;text-decoration:line-through}
+.lvl{font-size:13px;color:#bfe0dc;margin-top:10px}
+.teams{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.team{flex:1 1 150px;background:#fff1;border-radius:14px;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.team.lead{background:var(--acc)}
+.team input{background:transparent;border:0;color:#fff;font:700 17px Rubik,sans-serif;width:100%}
+.team b{font:800 28px Rubik,sans-serif;white-space:nowrap}
+.adj{display:flex;gap:4px}.adj button{min-height:36px;min-width:36px;padding:0;background:#fff2;color:#fff;border-radius:9px}
+.ctrl{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;align-items:center}
+.ctrl label{color:#bfe0dc}
+select{font:16px Assistant;min-height:44px;border-radius:10px;padding:0 10px}
+/* modal */
+.modal{position:fixed;inset:0;background:#031415e6;display:none;place-items:center;padding:16px;z-index:9}
+.modal.on{display:grid}
+.q{background:var(--card);color:#2b1f00;border-radius:22px;max-width:880px;width:100%;padding:clamp(22px,4vw,48px);box-shadow:0 24px 60px #000a;max-height:92vh;overflow:auto}
+.qmeta{display:flex;justify-content:space-between;gap:10px;font:700 16px Rubik;color:#6b4c00}
+.qtext{font:700 clamp(24px,3.6vw,40px)/1.25 Rubik,sans-serif;margin:18px 0}
+.timer{font:800 52px Rubik;color:var(--deep);font-variant-numeric:tabular-nums}
+.timer.low{color:var(--acc)}
+.ans{display:none;background:#fff;border-radius:14px;padding:16px 18px;font:700 clamp(20px,2.6vw,28px) Rubik;margin:12px 0}
+.ans.on{display:block}
+.ans small{display:block;font:400 16px Assistant;color:#555;margin-top:4px}
+.qbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.qbtns .main{background:var(--deep);color:#fff}
+.award button{background:var(--acc);color:#fff}
+.award .none{background:#0002;color:#2b1f00}
+/* plan */
+.plan h2{font-size:clamp(26px,3.4vw,38px);margin-bottom:6px}
+.sub{color:var(--mut);margin:0 0 24px}
+.grid2{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:clamp(20px,4vw,56px)}
+.sched{list-style:none;margin:0;padding:0}
+.sched li{display:grid;grid-template-columns:5.2em minmax(0,1fr);gap:14px;padding:14px 0;border-bottom:1px solid var(--line)}
+.sched time{font:800 24px Rubik;color:var(--acc);white-space:nowrap}
+.sched h3{font-size:19px;margin-bottom:3px}
+.sched p{margin:0;color:var(--mut)}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px 22px;margin-bottom:18px}
+.box h3{font-size:20px;margin-bottom:8px}
+.box ul{margin:0;padding-inline-start:20px}.box li{margin:4px 0}
+.note{font-size:14px;color:var(--mut)}
+@media(max-width:760px){.grid2{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.board{grid-template-columns:repeat(3,minmax(0,1fr))}.cat{min-height:50px}}
+@media(prefers-reduced-motion:reduce){.cell{transition:none}}
+</style>
+</head>
+<body>
+<section class="band stage">
+<div class="wrap">
+  <div class="top">
+    <div>
+      <h1>לוח החידות הגדול</h1>
+      <p>מקרינים על הטלוויזיה, מתחלקים לקבוצות, וכל קבוצה בתורה בוחרת קטגוריה וניקוד. 100 קל לצעירים, 400 קשה לגדולים.</p>
+    </div>
+    <button class="ghost" id="reset">משחק חדש</button>
+  </div>
+  <div class="board" id="board"></div>
+  <p class="lvl">כלל הגילאים: בשאלות של 100 ו-200 עונה רק מי שמתחת לגיל 14 בקבוצה. בשאלות 300 ו-400 כולם מתייעצים.</p>
+  <div class="ctrl">
+    <label for="nteams">מספר קבוצות</label>
+    <select id="nteams"><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option></select>
+    <label for="secs">זמן לחידה</label>
+    <select id="secs"><option value="30">30 שניות</option><option value="45">45 שניות</option><option value="60" selected>דקה</option><option value="90">דקה וחצי</option></select>
+  </div>
+  <div class="teams" id="teams"></div>
+</div>
+</section>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="qtext">
+  <div class="q">
+    <div class="qmeta"><span id="qcat"></span><span id="qpts"></span></div>
+    <div class="qtext" id="qtext"></div>
+    <div class="timer" id="timer">60</div>
+    <div class="ans" id="ans"></div>
+    <div class="qbtns">
+      <button class="main" id="tbtn">עצור טיימר</button>
+      <button class="main" id="show">הצג תשובה</button>
+      <button class="ghost" id="close">סגור בלי ניקוד</button>
+    </div>
+    <div class="qbtns award" id="award"></div>
+  </div>
+</div>
+
+<section class="band plan">
+<div class="wrap">
+  <h2>תוכנית הערב: שעתיים, מ-10 עד 19</h2>
+  <p class="sub">הסוד בטווח גילאים כזה: קבוצות מעורבות, הגדולים מקבלים תפקיד, הקטנים מקבלים את הכדור.</p>
+  <div class="grid2">
+    <ol class="sched">
+      <li><time>0:00</time><div><h3>קבלת פנים ובינגו אנשים</h3><p>כל אחד מקבל דף עם 9 משבצות: "מצא מישהו ש... נולד בחורף / יש לו אח תאום / היה בחו"ל השנה / יודע לשרוק". מסתובבים ומחתימים. מי שמשלים שורה צועק "בינגו". שובר את הקרח בין קטנים לגדולים.</p></div></li>
+      <li><time>0:15</time><div><h3>חלוקה לקבוצות</h3><p>3 עד 4 קבוצות של 4 עד 6. בכל קבוצה לפחות אחד בן 16 ומעלה שהוא הקפטן, ולפחות שניים מתחת ל-14. כל קבוצה בוחרת שם וקריאת קרב.</p></div></li>
+      <li><time>0:20</time><div><h3>סיבוב חידות ראשון</h3><p>הלוח למעלה. כל קבוצה בתורה בוחרת משבצת. תשובה נכונה מקבלת את הנקודות; אם טעו, הקבוצה הבאה יכולה לגנוב בחצי מהנקודות (בלחצני ההוספה הידנית).</p></div></li>
+      <li><time>0:55</time><div><h3>הפסקת אוכל</h3><p>פיצה, סופגניות או מה שיש. הלוח נשאר פתוח עם הניקוד על המסך וזה מחמם את התחרות.</p></div></li>
+      <li><time>1:15</time><div><h3>פנטומימה בקבוצות</h3><p>פתקים בקערה: סרטים, דמויות מהתנ"ך, מקצועות, חיות. אחד מציג והקבוצה מנחשת בדקה. נקודה לכל ניחוש. נותן לגדולים להשתולל ולקטנים לנצח.</p></div></li>
+      <li><time>1:35</time><div><h3>סיבוב חידות אחרון והימור</h3><p>גומרים את המשבצות שנשארו. לסיום, כל קבוצה כותבת בפתק כמה מהנקודות שלה היא מהמרת, ואתה שואל חידה אחת קשה משלך. נכון מכפיל, טעות מורידה.</p></div></li>
+      <li><time>1:50</time><div><h3>הכרזה ופרסים</h3><p>פרס לקבוצה המנצחת, ופרס "החידה של הערב" למי שפתר את הקשה ביותר. כדאי שגם הקבוצה האחרונה תקבל משהו קטן.</p></div></li>
+    </ol>
+    <div>
+      <div class="box"><h3>מה צריך להכין</h3><ul>
+        <li>מחשב מחובר לטלוויזיה או מקרן, עם הדף הזה פתוח</li>
+        <li>דפי בינגו אנשים ועטים</li>
+        <li>פתקים לפנטומימה בקערה</li>
+        <li>דף ועט לכל קבוצה לשלב ההימור</li>
+        <li>פרסים קטנים: ממתקים, שוברים, גביע מצחיק</li>
+      </ul></div>
+      <div class="box"><h3>טיפים למנחה</h3><ul>
+        <li>הגדולים (16 עד 19) לא אוהבים להרגיש "בגן": תן להם להיות קפטנים, שופטים או שומרי זמן.</li>
+        <li>אם קבוצה בורחת קדימה, תן לאחרונה לבחור ראשונה.</li>
+        <li>תשובה יצירתית ומשכנעת יכולה לקבל חצי ניקוד. אתה השופט.</li>
+        <li>הניקוד נשמר בדפדפן, אז רענון בטעות לא מוחק את המשחק.</li>
+      </ul></div>
+      <p class="note">החידות בלוח הן דוגמה מוכנה לשימוש. אפשר לבקש מקלוד להחליף קטגוריה או להוסיף חידות משלך.</p>
+    </div>
+  </div>
+</div>
+</section>
+
+<script>
+{
+const CATS=[
+ {n:'חידות היגיון',q:[
+  ['מה עולה כל הזמן ואף פעם לא יורד?','הגיל'],
+  ['לאבא של דני יש שלושה בנים: אבי, בני, ו...?','דני','הוא הבן השלישי'],
+  ['ככל שלוקחים ממנו יותר, הוא נעשה גדול יותר. מה זה?','בור'],
+  ['נכנסת לבקתה חשוכה עם גפרור אחד. יש שם נר, מנורת נפט ואח עם עצים. מה תדליק קודם?','את הגפרור']]},
+ {n:'מספרים',q:[
+  ['כמה פעמים אפשר להחסיר 5 מתוך 25?','פעם אחת','אחרי זה כבר מחסירים מ-20'],
+  ['חצי של 2 ועוד 2, כמה זה?','3'],
+  ['בקבוק ופקק עולים יחד שקל ועשר אגורות. הבקבוק יקר מהפקק בשקל אחד בדיוק. כמה עולה הפקק?','5 אגורות','הבקבוק 1.05, הפקק 0.05. לא 10 אגורות!'],
+  ['5 מכונות מייצרות 5 צעצועים ב-5 דקות. כמה זמן ייקח ל-100 מכונות לייצר 100 צעצועים?','5 דקות','כל מכונה מייצרת צעצוע אחד ב-5 דקות']]},
+ {n:'מילים',q:[
+  ['יש לו שיניים, אבל הוא אף פעם לא נושך. מה זה?','מסרק'],
+  ['איזו מילה כתובה "לא נכון" בכל מילון?','המילה "לא נכון"'],
+  ['תוך 30 שניות: מצאו 3 מילים בעברית שנקראות אותו דבר מימין ומשמאל','למשל: אבא, אמא, שמש, תות, דוד, גג'],
+  ['יש לי ערים בלי בתים, נהרות בלי מים ויערות בלי עצים. מה אני?','מפה']]},
+ {n:'תנ"ך ויהדות',q:[
+  ['כמה שבטים היו בעם ישראל?','12'],
+  ['מי היה המלך הראשון של ישראל?','שאול'],
+  ['איזה נביא עלה השמימה בסערה במרכבת אש?','אליהו הנביא'],
+  ['באיזו מגילה בתנ"ך לא מופיע שם ה\' אפילו פעם אחת?','מגילת אסתר','יש אומרים שגם בשיר השירים']]},
+ {n:'חנוכה',q:[
+  ['מה כתוב על סביבון בארץ ישראל?','נס גדול היה פה','בחוץ לארץ: נס גדול היה שם'],
+  ['כמה ימים דלק פך השמן הקטן?','שמונה ימים'],
+  ['כמה נרות מדליקים בכל ימי החנוכה יחד, בלי השמש?','36','עם השמש: 44'],
+  ['איך קראו לאבא של יהודה המכבי?','מתתיהו בן יוחנן הכהן']]},
+ {n:'ידע כללי',q:[
+  ['איזה כוכב הכי קרוב לכדור הארץ?','השמש'],
+  ['מה היונק הגדול ביותר בעולם?','הלווייתן הכחול'],
+  ['באיזו יבשת נמצאת מצרים?','אפריקה'],
+  ['מהו ההר הגבוה ביותר בשטח ישראל?','החרמון','מצפה שלגים, בערך 2,236 מטר']]}
+];
+const PTS=[100,200,300,400];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KEY='party-quiz-v1';
+let st;
+const fresh=()=>({used:{},n:3,secs:60,teams:['הסביבונים','המכבים','הלביבות','הפכים','החשמונאים','הנרות'].map(n=>({n,s:0}))});
+try{st=JSON.parse(localStorage.getItem(KEY))||fresh()}catch(e){st=fresh()}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+
+function drawBoard(){
+  let h=CATS.map(c=>`<div class="cat">${esc(c.n)}</div>`).join('');
+  PTS.forEach((p,r)=>{CATS.forEach((c,ci)=>{const id=ci+'-'+r,u=st.used[id];
+    h+=`<button class="cell${u?' used':''}" data-id="${id}" aria-label="${esc(c.n)} ${p}"${u?' disabled':''}>${p}</button>`})});
+  $('#board').innerHTML=h;
+}
+function drawTeams(){
+  const t=st.teams.slice(0,st.n),max=Math.max(...t.map(x=>x.s));
+  $('#teams').innerHTML=t.map((x,i)=>`<div class="team${max>0&&x.s===max?' lead':''}"><div><input value="${esc(x.n)}" data-i="${i}" aria-label="שם קבוצה ${i+1}"><b>${x.s}</b></div><div class="adj"><button data-i="${i}" data-d="50" aria-label="הוסף 50">+</button><button data-i="${i}" data-d="-50" aria-label="הורד 50">−</button></div></div>`).join('');
+  $('#nteams').value=st.n;$('#secs').value=st.secs;
+}
+let cur=null,left=0,tick=null;
+function stopT(){clearInterval(tick);tick=null;$('#tbtn').textContent='המשך טיימר'}
+function runT(){clearInterval(tick);$('#tbtn').textContent='עצור טיימר';tick=setInterval(()=>{left--;showT();if(left<=0){clearInterval(tick);tick=null;$('#tbtn').textContent='הזמן נגמר'}},1000)}
+function showT(){const t=$('#timer');t.textContent=Math.max(left,0);t.classList.toggle('low',left<=10)}
+function open(id){
+  const[ci,r]=id.split('-').map(Number),c=CATS[ci],q=c.q[r];cur={id,p:PTS[r]};
+  $('#qcat').textContent=c.n;$('#qpts').textContent=PTS[r]+' נקודות';$('#qtext').textContent=q[0];
+  const a=$('#ans');a.classList.remove('on');a.innerHTML=esc(q[1])+(q[2]?`<small>${esc(q[2])}</small>`:'');
+  $('#award').innerHTML='';left=st.secs;showT();$('#modal').classList.add('on');runT();$('#show').focus();
+}
+function reveal(){stopT();$('#ans').classList.add('on');
+  $('#award').innerHTML=st.teams.slice(0,st.n).map((t,i)=>`<button data-i="${i}">${esc(t.n)} +${cur.p}</button>`).join('')+'<button class="none" data-i="-1">אף אחד</button>'}
+function close(award){
+  if(cur){if(award>=0)st.teams[award].s+=cur.p;if(award!==undefined)st.used[cur.id]=1}
+  clearInterval(tick);tick=null;cur=null;$('#modal').classList.remove('on');save();drawBoard();drawTeams();
+}
+$('#board').addEventListener('click',e=>{const b=e.target.closest('.cell');if(b&&!b.disabled)open(b.dataset.id)});
+$('#show').onclick=reveal;
+$('#tbtn').onclick=()=>{if(tick)stopT();else if(left>0)runT()};
+$('#close').onclick=()=>close();
+$('#award').addEventListener('click',e=>{const b=e.target.closest('button');if(b)close(+b.dataset.i)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&cur)close()});
+$('#teams').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st.teams[b.dataset.i].s+=+b.dataset.d;save();drawTeams()});
+$('#teams').addEventListener('change',e=>{if(e.target.matches('input')){st.teams[e.target.dataset.i].n=e.target.value||'קבוצה';save();drawTeams()}});
+$('#nteams').onchange=e=>{st.n=+e.target.value;save();drawTeams()};
+$('#secs').onchange=e=>{st.secs=+e.target.value;save()};
+let armed=false;
+$('#reset').onclick=e=>{if(!armed){armed=true;e.target.textContent='בטוח? לחץ שוב';setTimeout(()=>{armed=false;e.target.textContent='משחק חדש'},3000);return}
+  const names=st.teams.map(t=>t.n);st=fresh();st.teams.forEach((t,i)=>t.n=names[i]);armed=false;e.target.textContent='משחק חדש';save();drawBoard();drawTeams()};
+drawBoard();drawTeams();
+}
+</script>
+</body>
+</html>
