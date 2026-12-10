@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>גלגל החידות של חנוכה</title>
-<meta name="claude:search" content="משחק חידון לחנוכה עם גלגל מזל מסתובב שבוחר מי עונה. שאלות אמריקאיות על חנוכה בשלוש רמות לפי גיל, טיימר, ניקוד וטבלת ניצחון, וגם מצב טריוויה למבוגרים. עיצוב לילה כחול וזהב עם חנוכייה דולקת, סביבונים ומנגינת מעוז צור.">
+<meta name="claude:search" content="משחק חידון לחנוכה עם גלגל מזל מסתובב שבוחר מי עונה. שאלות אמריקאיות על חנוכה בשלוש רמות לפי גיל, טיימר, ניקוד וטבלת ניצחון, וגם מצב טריוויה למבוגרים. עיצוב לילה כחול וזהב עם חנוכייה דולקת, סביבונים, מטבעות ומנגינת מעוז צור.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Suez+One&family=Rubik:wght@400;500;700;900&display=swap" rel="stylesheet">
@@ -25,7 +25,7 @@ h1,h2{font-family:"Suez One","Rubik",Arial,sans-serif;font-weight:400}
 button{-webkit-tap-highlight-color:transparent}
 button:focus-visible,input:focus-visible{outline:3px solid #2a7de1;outline-offset:3px}
 
-/* ---------- sukkah night ---------- */
+/* ---------- chanukah night ---------- */
 .sky{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
 .stars{position:absolute;top:0;left:0;width:2px;height:2px;border-radius:50%}
 .stars.t{width:3px;height:3px;animation:twinkle 3.2s ease-in-out infinite alternate}
@@ -37,6 +37,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #2a7de1;outline-offse
 .menorah{position:absolute;left:50%;bottom:64px;transform:translateX(-50%);width:min(78vw,560px);opacity:.8}
 .flame{animation:flick 1.6s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:50% 100%}
 @keyframes flick{0%{transform:scale(1,1)}50%{transform:scale(.9,1.12) rotate(-3deg)}100%{transform:scale(1.05,.94) rotate(2deg)}}
+.fin .menorah{opacity:.12}
 .decor{position:absolute;top:0;left:0;z-index:1;pointer-events:none;display:block}
 .orn{animation:swing 4.5s ease-in-out infinite alternate;transform-box:view-box}
 @keyframes swing{from{transform:rotate(-5deg)}to{transform:rotate(5deg)}}
@@ -49,7 +50,7 @@ main{position:relative;z-index:2;max-width:760px;margin:0 auto;padding:96px 16px
 .screen{display:none;width:100%;flex-direction:column;align-items:center}
 .screen.active{display:flex}
 
-/* ---------- framed paper (like a sukkah poster) ---------- */
+/* ---------- framed paper (like a poster) ---------- */
 .paper{background:linear-gradient(180deg,var(--paper),var(--paper2));color:var(--ink);border-radius:26px;
   box-shadow:0 0 0 3px var(--gold),0 0 0 7px #fff4dc,0 0 0 9px var(--gold2),0 24px 60px rgba(0,0,0,.5);
   outline:1.5px solid rgba(168,116,31,.4);outline-offset:-9px}
@@ -338,7 +339,7 @@ small:[
  {q:'איזה מאכל מתוק אוכלים בחנוכה?',a:['סופגנייה 🍩','מצה 🫓','אוזני המן','אבטיח 🍉'],e:'סופגניות מטוגנות בשמן, זכר לנס פך השמן.'},
  {q:'איזה עוד מאכל מטוגן בשמן אוכלים בחנוכה?',a:['לביבות 🥔','גלידה 🍦','סלט ירקות 🥗','קורנפלקס 🥣'],e:'לביבות מטוגנות בשמן, זכר לנס.'},
  {q:'מה כתוב על הסביבון בארץ ישראל?',a:['נס גדול היה פה','שבת שלום','חג שמח','מזל טוב'],e:'נ, ג, ה, פ: נס גדול היה פה!'},
- {q:'איך קוראים לנר שמדליקים בעזרתו את שאר הנרות?',a:['השמש ☀️','הירח 🌙','הכוכב ⭐','המלך 👑'],e:'השמש עומד קצת בצד, גבוה או נמוך משאר הנרות.'},
+ {q:'איך קוראים לנר שמדליקים בעזרתו את שאר הנרות?',a:['השמש 🕯️','הירח 🌙','הכוכב ⭐','המלך 👑'],e:'השמש עומד קצת בצד, גבוה או נמוך משאר הנרות.'},
  {q:'מה היה בפך הקטן שמצאו בבית המקדש?',a:['שמן 🫒','מים 💧','חלב 🥛','מיץ ענבים 🍇'],e:'שמן זית טהור, שהספיק רק ליום אחד.'},
  {q:'כמה זמן דלק השמן מהפך הקטן?',a:['שמונה ימים 8️⃣','שעה אחת ⏱️','יום אחד 1️⃣','שנה שלמה 📅'],e:'זה הנס של חנוכה!'},
  {q:'איפה מעמידים את החנוכייה?',a:['ליד הפתח או ליד החלון 🪟','בתוך המקרר 🧊','מתחת למיטה 🛏️','באמבטיה 🛁'],e:'כדי שכולם יראו את הנרות ויזכרו את הנס.'},
@@ -350,9 +351,20 @@ small:[
  {q:'איזה שיר שרים אחרי הדלקת הנרות?',a:['מעוז צור 🎶','יום הולדת שמח 🎂','שיר הלולב 🌴','שיר הגשם 🌧️'],e:'מעוז צור ישועתי, לך נאה לשבח...'},
  {q:'נגד מי נלחמו המכבים?',a:['היוונים','המצרים','הפלישתים','הרומאים'],e:'מלך יוון רצה שהיהודים יפסיקו לשמור את התורה.'},
  {q:'באיזה בית מצאו את פך השמן?',a:['בבית המקדש 🏛️','בבית של סבתא 🏠','בבית הספר 🏫','בבית החולים 🏥'],e:'אחרי הניצחון חזרו המכבים לבית המקדש.'}
+,
+ {q:'כמה אותיות יש על הסביבון?',a:['ארבע 4️⃣','שתיים 2️⃣','עשר 🔟','אחת 1️⃣'],e:'נ, ג, ה, פ.'},
+ {q:'מתי מדליקים את נרות החנוכה?',a:['בערב, כשמחשיך 🌙','בבוקר 🍳','בצהריים ☀️','אף פעם 🚫'],e:'מדליקים בערב, כדי שהאור ייראה בחושך.'},
+ {q:'מה יש בדרך כלל בתוך סופגנייה?',a:['ריבה 🍓','מרק 🍲','חול 🏖️','קרח 🧊'],e:'יש גם סופגניות עם מילויים אחרים.'},
+ {q:'במה מטגנים לביבות וסופגניות?',a:['בשמן 🫒','במים 💧','בחלב 🥛','בסוכר 🍬'],e:'בשמן, זכר לנס פך השמן.'},
+ {q:'מי הדליק את המנורה בבית המקדש?',a:['הכהנים','החיילים היוונים','פרעה','הליצנים'],e:'הכהנים הדליקו את המנורה בבית המקדש.'},
+ {q:'כמה מקומות לנרות יש בחנוכייה, ביחד עם השמש?',a:['תשעה 9️⃣','שבעה 7️⃣','שמונה 8️⃣','ארבעה 4️⃣'],e:'שמונה נרות ועוד השמש.'},
+ {q:'מה עושים כשהנרות דולקים?',a:['מסתכלים עליהם ושרים 🎶','קוראים לאורם עיתון 📰','מכבים אותם מיד 💨','מסתירים אותם בארון'],e:'את הנרות רק רואים, ולא משתמשים באור שלהם.'},
+ {q:'איזה בעל חיים ענק היה בצבא היוונים?',a:['פיל 🐘','דינוזאור 🦖','לווייתן 🐋','ג\'ירפה 🦒'],e:'אלעזר, אחיו של יהודה המכבי, נלחם בפיל.'},
+ {q:'באיזה חודש מתחילה חנוכה?',a:['כסלו','ניסן','אדר','תשרי'],e:'חנוכה מתחילה בכ"ה בכסלו.'},
+ {q:'איזה צבע יש לאש של הנר?',a:['צהוב וכתום 🔥','ירוק 💚','שחור 🖤','סגול 💜'],e:'אש צהובה וכתומה, שמאירה את החושך.'}
 ],
 mid:[
- {q:'באיזה תאריך מתחילה חנוכה?',a:['כ"ה בכסלו','ט"ו בשבט','י"ד באדר','א\' בתשרי'],e:'ביום הזה נחו מהמלחמה. יש שאומרים: חנו בכ"ה.'},
+ {q:'באיזה תאריך מתחילה חנוכה?',a:['כ"ה בכסלו','ט"ו בשבט','י"ד באדר','א\' בתשרי'],e:'בכ"ה בכסלו, שמונה ימים.'},
  {q:'באיזה חודש עברי מסתיימת חנוכה?',a:['טבת','כסלו','שבט','חשוון'],e:'חנוכה מתחילה בכסלו ונגמרת בב\' או בג\' בטבת.'},
  {q:'איך קראו למלך היווני שגזר גזירות על היהודים?',a:['אנטיוכוס','נבוכדנצר','אחשוורוש','פרעה'],e:'אנטיוכוס רצה להשכיח מהיהודים את התורה.'},
  {q:'כמה נרות מדליקים בכל ימי החנוכה יחד, בלי השמש?',a:['36','44','8','64'],e:'1+2+3+...+8 = 36. עם השמש: 44.'},
@@ -369,6 +381,17 @@ mid:[
  {q:'כמה ברכות מברכים בהדלקה בשאר הלילות?',a:['2','3','1','4'],e:'להדליק נר חנוכה ושעשה ניסים.'},
  {q:'לפי אחד הטעמים, מה פירוש המילה "חנוכה"?',a:['חנו בכ"ה','חן וכבוד','חנו כמה ימים','חנות של שמן'],e:'חנו מהמלחמה בכ"ה בכסלו.'},
  {q:'מה אומרים בתפילה בכל שמונת ימי החנוכה?',a:['הלל שלם','סליחות','תחנון','קינות'],e:'ולא אומרים תחנון.'}
+,
+ {q:'כמה קנים היו במנורה שבבית המקדש?',a:['7','8','9','6'],e:'בחנוכייה יש שמונה, ועוד השמש.'},
+ {q:'איזה אח של יהודה המכבי נלחם בפיל?',a:['אלעזר','יונתן','שמעון','יוחנן'],e:'הוא חשב שהמלך רוכב עליו, ונהרג כשהפיל נפל עליו.'},
+ {q:'מי מבני מתתיהו הנהיג את העם אחרי מות יונתן?',a:['שמעון','אלעזר','יהודה','יוחנן'],e:'שמעון היה האחרון מהאחים.'},
+ {q:'מתי נוהגות הנשים שלא לעשות מלאכה בחנוכה?',a:['בזמן שהנרות דולקים','כל היום','רק בשבת חנוכה','רק ביום השמיני'],e:'כי הנס נעשה גם על ידי אישה, יהודית.'},
+ {q:'האם מותר להתענות בחנוכה?',a:['לא','כן','רק ביום הראשון','רק בשבת'],e:'ימי חנוכה הם ימי הודאה ושמחה.'},
+ {q:'במה הכי מהודר להדליק נר חנוכה?',a:['בשמן זית','בנר שעווה','בנורה חשמלית','בשמן סויה'],e:'כי הנס נעשה בשמן זית.'},
+ {q:'"על הניסים" של חנוכה ממשיך במילים "בימי..."',a:['מתתיהו בן יוחנן','מרדכי ואסתר','משה ואהרן','דוד ושלמה'],e:'"...כהן גדול, חשמונאי ובניו".'},
+ {q:'מה עשו המכבים כשחזרו לבית המקדש?',a:['טיהרו אותו והדליקו את המנורה','בנו בית מקדש חדש','עזבו את ירושלים','בנו ארמון למלך'],e:'"ופינו את היכלך, וטיהרו את מקדשך".'},
+ {q:'מה פירוש "פרסומי ניסא"?',a:['לפרסם את הנס לכולם','לקנות סופגניות','לשיר בקול רם','לתת מתנות'],e:'לכן מניחים את הנרות במקום שרואים אותם.'},
+ {q:'מה קרא מתתיהו כשפתח במרד?',a:['מי לה\' אליי','שמע ישראל','הללויה','קדימה!'],e:'כמו שקרא משה רבנו בחטא העגל.'}
 ],
 big:[
  {q:'באיזו מסכת בגמרא נמצאת הסוגיה "מאי חנוכה"?',a:['שבת','פסחים','מגילה','ברכות'],e:'מסכת שבת, דף כ"א עמוד ב.'},
@@ -378,14 +401,14 @@ big:[
  {q:'כמה שמן צריך לשים בנר חנוכה לכל הפחות?',a:['כדי שידלק חצי שעה','כדי שידלק כל הלילה','כזית','רביעית'],e:'שיעור הזמן של המצווה.'},
  {q:'לפי בית שמאי, כמה נרות מדליקים בלילה הראשון?',a:['8','1','2','4'],e:'ובכל לילה פוחתים. הלכה כבית הלל: מתחילים באחד ומוסיפים.'},
  {q:'מהי הדרגה הגבוהה ביותר בהדלקה לפי הגמרא?',a:['מהדרין מן המהדרין','נר איש וביתו','המהדרין','הדלקה בבית הכנסת'],e:'נר איש וביתו, המהדרין, ומהדרין מן המהדרין: מוסיף והולך.'},
- {q:'איזה שם חתום בראשי הבתים של "מעוז צור"?',a:['מרדכי','משה','מנחם','מאיר'],e:'מ-ע-ו-ז... ראשי הבתים יוצרים את השם מרדכי.'},
- {q:'מה ההפטרה של שבת חנוכה?',a:['רני ושמחי בת ציון','חזון ישעיהו','שובה ישראל','נחמו נחמו עמי'],e:'מספר זכריה, על המנורה שראה הנביא.'},
+ {q:'איזה שם חתום בראשי הבתים של "מעוז צור"?',a:['מרדכי','משה','מנחם','מאיר'],e:'מעוז, רעות, דביר, כרות, יוונים: מ-ר-ד-כ-י.'},
+ {q:'מה ההפטרה של שבת חנוכה הראשונה?',a:['רני ושמחי בת ציון','חזון ישעיהו','שובה ישראל','נחמו נחמו עמי'],e:'מספר זכריה, על המנורה שראה הנביא. בשבת השנייה קוראים "ויעש חירום".'},
  {q:'נר חנוכה שכבה לפני הזמן. מה הדין?',a:['אין זקוק לה','חייבים להדליק שוב ולברך','צריך להתענות','מדליקים מחר נר נוסף'],e:'"כבתה אין זקוק לה". נוהגים להדליק שוב בלי ברכה.'},
  {q:'באיזה יום מימי החנוכה חל תמיד ראש חודש טבת?',a:['ביום השישי','ביום הראשון','ביום השמיני','ביום הרביעי'],e:'וכשראש חודש יומיים, גם ביום השביעי.'},
- {q:'נר חנוכה שהונח גבוה יותר מ... פסול',a:['20 אמה','10 טפחים','3 טפחים','100 אמה'],e:'כי שם העין לא שולטת. ומצווה להניחו למטה מעשרה טפחים.'},
+ {q:'נר חנוכה שהונח גבוה יותר מ... פסול',a:['20 אמה','10 טפחים','3 טפחים','10 אמה'],e:'כי שם העין לא שולטת. ומצווה להניחו למטה מעשרה טפחים.'},
  {q:'לפי הגמרא, עד מתי זמן הדלקת נר חנוכה?',a:['עד שתכלה רגל מן השוק','עד חצות הלילה','עד עלות השחר','עד שהשמש שוקעת'],e:'כל עוד יש אנשים ברחוב שרואים את הנרות.'},
  {q:'שבת חנוכה שחלה בראש חודש טבת: מכמה ספרי תורה קוראים?',a:['3','2','1','4'],e:'של שבת, של ראש חודש ושל חנוכה.'},
- {q:'מי שלא הדליק וראה נר חנוכה בלילה הראשון: כמה ברכות הוא מברך?',a:['2','1','3','אף אחת'],e:'שעשה ניסים ושהחיינו. משם והלאה: אחת.'},
+ {q:'מי שלא הדליק, לא ידליק הלילה ואין מדליקים עליו בביתו, וראה נר חנוכה בלילה הראשון: כמה ברכות הוא מברך?',a:['2','1','3','אף אחת'],e:'שעשה ניסים ושהחיינו. משם והלאה: אחת.'},
  {q:'יש לו כסף רק לנר חנוכה או לנר שבת. מה קודם?',a:['נר שבת','נר חנוכה','חצי מכל אחד','מה שזול יותר'],e:'נר ביתו קודם, משום שלום בית.'},
  {q:'יש לו כסף רק לנר חנוכה או ליין לקידוש. מה קודם?',a:['נר חנוכה','יין לקידוש','חצי מכל אחד','אף אחד מהם'],e:'משום פרסומי ניסא.'},
  {q:'לפי הגמרא, כמה שנים מלכה מלכות בית חשמונאי?',a:['103','40','70','210'],e:'מסכת עבודה זרה, דף ט.'},
@@ -514,16 +537,16 @@ const FACTS=[
  'לפי הגמרא, מצאו פך שמן אחד שהיה חתום בחותמו של כהן גדול. היה בו שמן ליום אחד בלבד, ונעשה בו נס ודלק שמונה ימים.',
  'בית שמאי אמרו להדליק בלילה הראשון שמונה נרות ולהוריד נר בכל לילה. בית הלל אמרו להתחיל באחד ולהוסיף, כי "מעלין בקודש ואין מורידין". וכך אנחנו נוהגים.',
  'על הסביבון בחוץ לארץ כתוב נ, ג, ה, ש: נס גדול היה שם. ובארץ ישראל: נס גדול היה פה!',
- 'הפיוט "מעוז צור" מספר על כמה גאולות: מצרים, בבל, פורים וחנוכה. בראשי הבתים חתום השם מרדכי.',
+ 'הפיוט "מעוז צור" מספר על כמה גאולות: ממצרים, מבבל, מהמן ומיוון. בראשי הבתים חתום השם מרדכי.',
  'אסור להשתמש לאור נרות החנוכה, אפילו כדי לקרוא. לכן מדליקים שמש: אם משתמשים באור, משתמשים בשלו.',
  'יש נוהגים לאכול מאכלי חלב בחנוכה, זכר ליהודית שהאכילה את שר צבא האויב גבינה, וכך הצילה את עירה.',
  'לפי המסורת, השם "מכבי" הוא ראשי תיבות של "מי כמוכה באלים ה\'".',
  'מצווה להניח את נר חנוכה בטפח הסמוך לפתח, משמאל. כך מי שנכנס מוקף מצוות: מזוזה מימין ונר חנוכה משמאל.',
  'בחנוכה קוראים בתורה את פרשת הנשיאים, על חנוכת המזבח במדבר. ביום השמיני קוראים "זאת חנוכת המזבח", ולכן הוא נקרא "זאת חנוכה".',
  'ראש חודש טבת חל תמיד בתוך חנוכה. כשהוא חל בשבת, מוציאים שלושה ספרי תורה!',
- 'לפי הגמרא, גם מי שרק רואה נר חנוכה ולא הדליק בעצמו, מברך על הראייה.',
+ 'לפי הגמרא, מי שרואה נר חנוכה ולא הדליק, לא ידליק הלילה ואין מדליקים עליו בביתו, מברך על הראייה.',
  'הלביבות והסופגניות מטוגנות בשמן, זכר לנס פך השמן.',
- 'בחנוכה אומרים הלל שלם בכל שמונת הימים. בפסח, לעומת זאת, אומרים הלל שלם רק ביום הראשון.',
+ 'בחנוכה אומרים הלל שלם בכל שמונת הימים. בפסח, לעומת זאת, אומרים הלל שלם רק ביום הראשון (בארץ ישראל).',
  'המכבים היו מעטים מול צבא גדול וחזק. ב"על הניסים" אומרים: "מסרת גיבורים ביד חלשים, ורבים ביד מעטים".',
  'לפי הגמרא, מצוות נר חנוכה היא "נר איש וביתו": נר אחד לכל בית. המהדרין מדליקים נר לכל אחד, ומהדרין מן המהדרין מוסיפים נר בכל לילה.'
 ];
@@ -621,7 +644,7 @@ function load(){try{const s=JSON.parse(localStorage.getItem('chanukahWheel1')||'
 function save(){try{const o={};['kids','adults'].forEach(m=>o[m]={draft:MODES[m].draft,scores:MODES[m].scores,count:MODES[m].count});localStorage.setItem('chanukahWheel1',JSON.stringify(o));}catch(e){}}
 function sc(name){const s=M().scores;return s[name]||(s[name]={p:0,c:0,w:0});}
 const say=p=>p.pron||p.name;
-function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('active',s.id===id));window.scrollTo(0,0);}
+function show(id){document.body.classList.toggle('fin',id==='final');document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('active',s.id===id));window.scrollTo(0,0);}
 function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];}return a;}
 function toast(t){const el=$('toast');el.textContent=t;el.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>el.style.display='none',2200);}
 
@@ -647,6 +670,7 @@ function ornament(kind,x,y){
   if(kind==='jug')return `<rect x="${x-4}" y="${y}" width="8" height="7" rx="2" fill="#b98c1c"/><path d="M${x+8} ${y+11}q10 3 3 15" fill="none" stroke="#b98c1c" stroke-width="2.5"/><ellipse cx="${x}" cy="${y+19}" rx="10.5" ry="12.5" fill="#e3b93e" stroke="#8a6a10" stroke-width="1.2"/><circle cx="${x-4}" cy="${y+14}" r="3" fill="#fff" opacity=".4"/>`;
   if(kind==='donut'){let s=`<ellipse cx="${x}" cy="${y+12}" rx="13" ry="10.5" fill="#c98a3e" stroke="#8a5a20" stroke-width="1"/><ellipse cx="${x}" cy="${y+9}" rx="10" ry="5" fill="#f6e9d2" opacity=".85"/><circle cx="${x}" cy="${y+7}" r="3.6" fill="#c8243a"/>`;
     return s;}
+  if(kind==='coin')return `<circle cx="${x}" cy="${y+13}" r="12" fill="#e8c45a" stroke="#a8741f" stroke-width="1.5"/><circle cx="${x}" cy="${y+13}" r="8.5" fill="none" stroke="#a8741f" stroke-width="1"/><text x="${x}" y="${y+17.5}" text-anchor="middle" font-family="Suez One,Rubik,sans-serif" font-size="12" fill="#7a5410">ח</text><circle cx="${x-5}" cy="${y+8}" r="2.5" fill="#fff" opacity=".45"/>`;
   const c=y+14,r=12,p=k=>[0,1,2].map(i=>{const a=-Math.PI/2+k+i*TAU/3;return `${(x+Math.cos(a)*r).toFixed(1)},${(c+Math.sin(a)*r).toFixed(1)}`;}).join(' ');
   return `<polygon points="${p(0)}" fill="rgba(120,170,255,.3)" stroke="#dbe8ff" stroke-width="2.2" stroke-linejoin="round"/><polygon points="${p(Math.PI)}" fill="rgba(120,170,255,.3)" stroke="#dbe8ff" stroke-width="2.2" stroke-linejoin="round"/>`;}
 function drawDecor(force){
@@ -664,7 +688,7 @@ function drawDecor(force){
     s+=`<path d="${path}" fill="none" stroke="#3a4a70" stroke-width="1.6"/>`;
     for(let i=1;i<n;i+=2){const u=i/n,x=xa+u*(xb-xa),y=40+sag*Math.sin(Math.PI*u),c=['#ffd36b','#ffffff','#7fb2ff'][(i+k)%3];
       s+=`<circle cx="${x.toFixed(1)}" cy="${(y+3).toFixed(1)}" r="6" fill="${c}" opacity=".55" filter="url(#glow)"/><circle cx="${x.toFixed(1)}" cy="${(y+3).toFixed(1)}" r="3.2" fill="${c}"/>`;}}
-  const spots=mob?[.2,.8]:[.1,.24,.76,.9],kinds=['dreidel','jug','donut','star'];
+  const spots=mob?[.2,.8]:[.1,.24,.76,.9],kinds=['dreidel','jug','donut','coin'];
   spots.forEach((f,i)=>{const x=Math.round(W*f),top=36,L=mob?rnd(8,18):rnd(26,58),y=top+L;
     s+=`<g class="orn" style="transform-origin:${x}px ${top}px;animation-delay:${(-rnd(0,4)).toFixed(2)}s;animation-duration:${rnd(3.6,5.4).toFixed(2)}s"><line x1="${x}" y1="${top}" x2="${x}" y2="${y}" stroke="#cfd9ee" stroke-width="1.2"/>${ornament(kinds[(i+(mob?1:0))%4],x,y)}</g>`;});
   svg.innerHTML=s;}
@@ -715,15 +739,18 @@ function horn(t,m,d,vel,pan){const f=mtof(m),g=ac.createGain(),fl=ac.createBiqua
     o.connect(og).connect(fl);o.start(t);o.stop(t+dd+.05);});
   fl.connect(g);toBus(g,pan||0);}
 
-/* --- Maoz Tzur, the traditional (public domain) Ashkenazi melody, in C major --- */
+/* --- Maoz Tzur, the traditional (public domain) Ashkenazi melody, in C major (A: first phrase twice, B: second half) --- */
 const BPM=118,STEP=60/BPM/2;
 const CH={C:[60,64,67],F:[60,65,69],G:[59,62,67],Am:[60,64,69],Dm:[62,65,69]};
 const RT={C:36,F:41,G:43,Am:45,Dm:38};
-const MZ=[[72,2],[67,2],[72,2],[77,2], [76,2],[74,2],[72,3],[79,1], [79,2],[81,2],[74,1],[76,1],[77,2], [76,2],[74,2],[72,4]];
+const MZ=[[72,2],[67,2],[72,2],[77,2], [76,2],[74,2],[72,3],[79,1], [79,2],[81,2],[74,2],[76,1],[77,1], [76,2],[74,2],[72,4]];
+const MZ2=[...MZ.slice(0,-1),[72,3],[79,1]];
+const MZB=[[79,3],[79,1],[81,2],[83,2], [84,4],[79,4], [84,2],[83,2],[81,2],[79,2], [79,1],[77,1],[76,1],[77,1],[74,4], [76,3],[77,1],[79,3],[81,1], [74,3],[76,1],[77,4], [76,2],[72,2],[81,2],[79,1],[77,1], [76,2],[74,2],[72,4]];
 const SEC={
- A:{prog:['C','F','C','G','Am','Dm','G','C','C','F','C','G','Am','Dm','G','C'],tune:[...MZ,...MZ]}};
+ A:{prog:['C','F','C','C','C','Dm','C','C','C','F','C','C','C','Dm','C','C'],tune:[...MZ,...MZ2]},
+ B:{prog:['C','G','C','C','C','G','C','G','C','C','G','Dm','C','F','G','C'],tune:MZB}};
 Object.values(SEC).forEach(x=>{x.ev={};let s=0;x.tune.forEach(([m,l])=>{if(m)x.ev[s]={m,l};s+=l;});});
-const FORM=['A','A'],LOOP=FORM.length*64;
+const FORM=['A','B'],LOOP=FORM.length*64;
 function playStep(s,t,loop){const si=Math.floor(s/64),sec=SEC[FORM[si]],w=s%64,bar=w>>3,b=w&7,pass=si%2,
   cn=sec.prog[bar*2+(b>=4?1:0)],ch=CH[cn],root=RT[cn],hu=()=>(Math.random()-.5)*.008,fill=bar===7&&si===FORM.length-1&&b>=4;
   if(b%2===0)kick(t,.55);
@@ -973,7 +1000,7 @@ $('spinBtn').onclick=startSpin;$('hub').onclick=startSpin;
 $('nameBtn').onclick=()=>{$('turnOverlay').classList.remove('show');openQuiz(M().lastKid);};
 
 /* ================= QUIZ ================= */
-function nextQ(lv){if(!BANK[lv])lv='amid';if(!order[lv]||pos[lv]>=order[lv].length){order[lv]=shuffle(BANK[lv].map((_,i)=>i));pos[lv]=0;}return BANK[lv][order[lv][pos[lv]++]];}
+function nextQ(lv){if(!BANK[lv])lv='amid';if(!order[lv]||pos[lv]>=order[lv].length){const last=order[lv]&&order[lv][order[lv].length-1];order[lv]=shuffle(BANK[lv].map((_,i)=>i));if(order[lv].length>1&&order[lv][0]===last)[order[lv][0],order[lv][1]]=[order[lv][1],order[lv][0]];pos[lv]=0;}return BANK[lv][order[lv][pos[lv]++]];}
 function openQuiz(k){
   current=k;answered=false;const p=M().players[k];qNow=nextQ(p.level);
   $('qname').textContent=p.name;$('qdot').style.background=p.color;$('qdot').style.color=p.color;$('qbadge').textContent=LVNAME[p.level]||'';
@@ -982,7 +1009,7 @@ function openQuiz(k){
   shuffle(qNow.a.map((t,i)=>({t,ok:i===0}))).forEach((o,i)=>{const b=document.createElement('button');b.className='opt';
     const l=document.createElement('span');l.className='let';l.textContent=LETTERS[i];l.style.background=LETCOL[i];
     const tx=document.createElement('span');tx.textContent=o.t;b.append(l,tx);b.dataset.ok=o.ok?'1':'';b.dataset.txt=o.t;b.onclick=()=>answer(b);box.append(b);});
-  $('tfill').style.width='100%';$('tnum').textContent='20';$('tnum').classList.remove('hurry');
+  $('tfill').style.width='100%';$('tnum').textContent=TIME/1000;$('tnum').classList.remove('hurry');
   show('quiz');timer={active:true,start:performance.now(),lastSec:null,left:TIME};}
 function updateTimer(now){if(!timer.active)return;const left=Math.max(0,TIME-(now-timer.start)),frac=left/TIME;timer.left=left;
   const f=$('tfill');f.style.width=(frac*100)+'%';f.style.background=frac>.5?'var(--lime)':frac>.25?'var(--sun)':'var(--red)';
@@ -1001,9 +1028,9 @@ function success(b,left){
 function fail(b,timeout){
   if(!answered)lock();const opts=[...$('opts').children],right=opts.find(x=>x.dataset.ok);
   if(b)b.classList.add('wrong');right.classList.add('right');opts.forEach(x=>{if(x!==b&&x!==right)x.classList.add('dim');});
-  const p=M().players[current],s=sc(p.name),loss=mode==='adults'?250:1;s.p-=loss;s.w++;save();renderScore();
+  const p=M().players[current],s=sc(p.name),loss=mode==='adults'?250:p.level==='small'?0:1;s.p-=loss;s.w++;save();renderScore();
   $('qcard').classList.add('over');gameOverSound();$('feedback').className='feedback bad';
-  $('feedback').textContent=(timeout?'⏰ נגמר הזמן!':'💥 אוי, לא נכון!')+(mode==='adults'?' מינוס 250':' מינוס נקודה');
+  $('feedback').textContent=(timeout?'⏰ נגמר הזמן!':'💥 אוי, לא נכון!')+(mode==='adults'?' מינוס 250':loss?' מינוס נקודה':' לא נורא, בפעם הבאה!');
   $('explain').textContent='התשובה הנכונה: '+right.dataset.txt+'. '+(qNow.e||'');afterAnswer(1800);}
 function afterAnswer(delay){M().answered++;const m=mode;setTimeout(()=>{if(mode!==m||!$('quiz').classList.contains('active'))return;$('continueBtn').hidden=false;$('continueBtn').focus();},delay);}
 function backToWheel(){show('game');setTimeout(startSpin,450);}
