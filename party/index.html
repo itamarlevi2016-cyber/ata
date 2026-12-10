@@ -32,6 +32,11 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .cell{background:linear-gradient(#ffdc6a,var(--card2));color:#3b2a00;font:800 clamp(22px,3.2vw,38px) Rubik,sans-serif;border-radius:14px;min-height:clamp(64px,9vw,100px);box-shadow:0 5px 0 #b7860a,0 10px 18px #0004;transition:transform .15s}
 .cell:hover{transform:translateY(-3px)}
 .cell.used{background:#174a4b;color:#3f7372;box-shadow:none;cursor:default;transform:none;text-decoration:line-through}
+.ftabs{display:flex;gap:8px;overflow-x:auto;margin-bottom:14px;padding-bottom:4px}
+.ftabs button{flex:none;background:#fff1;color:#fff;border:2px solid #fff3}
+.ftabs button.on{background:var(--card);color:#3b2a00;border-color:var(--card)}
+.board.focus{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.cell small{display:block;font:600 14px Assistant,sans-serif;opacity:.75}
 .lvl{font-size:13px;color:#bfe0dc;margin-top:10px}
 .teams{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
 .team{flex:1 1 150px;background:#fff1;border-radius:14px;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -107,8 +112,9 @@ select{font:16px Assistant;min-height:44px;border-radius:10px;padding:0 10px}
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><a href="#choose" class="ghost" style="display:inline-grid;place-items:center;min-height:44px;padding:0 16px;border-radius:12px;border:2px solid #fff;color:#fff;text-decoration:none;font-weight:600">בחירת חידות</a><button class="ghost" id="reset">משחק חדש</button></div>
   </div>
+  <div class="ftabs" id="ftabs" role="group" aria-label="התמקדות בקטגוריה"></div>
   <div class="board" id="board"></div>
-  <p class="lvl">כלל הגילאים: בשאלות של 100 ו-200 עונה רק מי שמתחת לגיל 14 בקבוצה. בשאלות 300 ו-400 כולם מתייעצים.</p>
+  <p class="lvl">רוצים סיבוב על נושא אחד? לחצו על שם הקטגוריה מעל הלוח, ויופיעו כל החידות שלה, גם אלה שלא נבחרו ללוח הראשי. כלל הגילאים: בשאלות של 100 ו-200 עונה רק מי שמתחת לגיל 14 בקבוצה. בשאלות 300 ו-400 כולם מתייעצים.</p>
   <div class="ctrl">
     <label for="nteams">מספר קבוצות</label>
     <select id="nteams"><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option></select>
@@ -265,20 +271,34 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const KEY='party-quiz-v2';
 const recPick=()=>{const p={};CATS.forEach((_,ci)=>PTS.forEach(v=>{const q=BANK.find(b=>b.c===ci&&b.l===v);if(q)p[q.id]=v}));return p};
-const fresh=()=>({used:{},n:3,secs:60,pick:recPick(),custom:[],teams:['הסביבונים','המכבים','הלביבות','הפכים','החשמונאים','הנרות'].map(n=>({n,s:0}))});
+const fresh=()=>({f:-1,uq:{},n:3,secs:60,pick:recPick(),custom:[],teams:['הסביבונים','המכבים','הלביבות','הפכים','החשמונאים','הנרות'].map(n=>({n,s:0}))});
 let st;
 try{st=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!st||!st.pick){st=fresh();try{const o=JSON.parse(localStorage.getItem('party-quiz-v1'));if(o&&o.teams)o.teams.forEach((t,i)=>{if(st.teams[i])st.teams[i].n=t.n})}catch(e){}}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
 const all=()=>BANK.concat(st.custom);
 const at=(ci,v)=>all().find(q=>q.c===ci&&st.pick[q.id]===v);
+if(!st.uq){st.uq={};Object.keys(st.used||{}).forEach(k=>{const[c,v]=k.split('-').map(Number),q=at(c,v);if(q)st.uq[q.id]=1});delete st.used}
+if(st.f==null)st.f=-1;
+const ptsOf=q=>st.pick[q.id]||q.l||200;
 
 function drawBoard(){
-  let h=CATS.map(c=>`<div class="cat">${esc(c)}</div>`).join('');
-  PTS.forEach(p=>CATS.forEach((c,ci)=>{const id=ci+'-'+p,q=at(ci,p),u=st.used[id]||!q;
-    h+=`<button class="cell${u?' used':''}" data-id="${id}" aria-label="${esc(c)} ${p}"${u?' disabled':''}>${q?p:'—'}</button>`}));
-  $('#board').innerHTML=h;
+  $('#ftabs').innerHTML=`<button type="button" data-f="-1" class="${st.f<0?'on':''}">כל הלוח</button>`+CATS.map((c,i)=>`<button type="button" data-f="${i}" class="${st.f===i?'on':''}">${esc(c)}</button>`).join('');
+  const b=$('#board');let h='';
+  if(st.f<0){
+    b.classList.remove('focus');
+    h=CATS.map(c=>`<div class="cat">${esc(c)}</div>`).join('');
+    PTS.forEach(p=>CATS.forEach((c,ci)=>{const q=at(ci,p),u=!q||st.uq[q.id];
+      h+=`<button class="cell${u?' used':''}" data-q="${q?q.id:''}" data-p="${p}" aria-label="${esc(c)} ${p}"${u?' disabled':''}>${q?p:'—'}</button>`}));
+  }else{
+    b.classList.add('focus');
+    const qs=all().filter(q=>q.c===st.f).sort((x,y)=>ptsOf(x)-ptsOf(y));
+    h=qs.map((q,n)=>{const p=ptsOf(q),u=st.uq[q.id];
+      return `<button class="cell${u?' used':''}" data-q="${q.id}" data-p="${p}" aria-label="${esc(CATS[st.f])} חידה ${n+1}, ${p}"${u?' disabled':''}>${p}<small>חידה ${n+1}</small></button>`}).join('')||'<p>אין חידות בקטגוריה הזאת.</p>';
+  }
+  b.innerHTML=h;
 }
+$('#ftabs').addEventListener('click',e=>{const t=e.target.closest('button');if(t){st.f=+t.dataset.f;save();drawBoard()}});
 function drawTeams(){
   const t=st.teams.slice(0,st.n),max=Math.max(...t.map(x=>x.s));
   $('#teams').innerHTML=t.map((x,i)=>`<div class="team${max>0&&x.s===max?' lead':''}"><div><input value="${esc(x.n)}" data-i="${i}" aria-label="שם קבוצה ${i+1}"><b>${x.s}</b></div><div class="adj"><button data-i="${i}" data-d="50" aria-label="הוסף 50">+</button><button data-i="${i}" data-d="-50" aria-label="הורד 50">−</button></div></div>`).join('');
@@ -311,19 +331,19 @@ let cur=null,left=0,tick=null;
 function stopT(){clearInterval(tick);tick=null;$('#tbtn').textContent='המשך טיימר'}
 function runT(){clearInterval(tick);$('#tbtn').textContent='עצור טיימר';tick=setInterval(()=>{left--;showT();if(left<=0){clearInterval(tick);tick=null;$('#tbtn').textContent='הזמן נגמר'}},1000)}
 function showT(){const t=$('#timer');t.textContent=Math.max(left,0);t.classList.toggle('low',left<=10)}
-function open(id){
-  const[ci,p]=id.split('-').map(Number),q=at(ci,p);if(!q)return;cur={id,p};
-  $('#qcat').textContent=CATS[ci];$('#qpts').textContent=p+' נקודות';$('#qtext').textContent=q.q;
+function open(id,p){
+  const q=all().find(x=>x.id===id);if(!q)return;cur={id,p};
+  $('#qcat').textContent=CATS[q.c];$('#qpts').textContent=p+' נקודות';$('#qtext').textContent=q.q;
   const a=$('#ans');a.classList.remove('on');a.innerHTML=esc(q.a)+(q.n?`<small>${esc(q.n)}</small>`:'');
   $('#award').innerHTML='';left=st.secs;showT();$('#modal').classList.add('on');runT();$('#show').focus();
 }
 function reveal(){stopT();$('#ans').classList.add('on');
   $('#award').innerHTML=st.teams.slice(0,st.n).map((t,i)=>`<button data-i="${i}">${esc(t.n)} +${cur.p}</button>`).join('')+'<button class="none" data-i="-1">אף אחד</button>'}
 function close(award){
-  if(cur){if(award>=0)st.teams[award].s+=cur.p;if(award!==undefined)st.used[cur.id]=1}
+  if(cur){if(award>=0)st.teams[award].s+=cur.p;if(award!==undefined)st.uq[cur.id]=1}
   clearInterval(tick);tick=null;cur=null;$('#modal').classList.remove('on');save();drawBoard();drawTeams();
 }
-$('#board').addEventListener('click',e=>{const b=e.target.closest('.cell');if(b&&!b.disabled)open(b.dataset.id)});
+$('#board').addEventListener('click',e=>{const b=e.target.closest('.cell');if(b&&!b.disabled)open(b.dataset.q,+b.dataset.p)});
 $('#show').onclick=reveal;
 $('#tbtn').onclick=()=>{if(tick)stopT();else if(left>0)runT()};
 $('#close').onclick=()=>close();
@@ -335,7 +355,7 @@ $('#nteams').onchange=e=>{st.n=+e.target.value;save();drawTeams()};
 $('#secs').onchange=e=>{st.secs=+e.target.value;save()};
 let armed=false;
 $('#reset').onclick=e=>{if(!armed){armed=true;e.target.textContent='בטוח? לחץ שוב';setTimeout(()=>{armed=false;e.target.textContent='משחק חדש'},3000);return}
-  st.used={};st.teams.forEach(t=>t.s=0);armed=false;e.target.textContent='משחק חדש';save();drawBoard();drawTeams()};
+  st.uq={};st.teams.forEach(t=>t.s=0);armed=false;e.target.textContent='משחק חדש';save();drawBoard();drawTeams()};
 drawBoard();drawTeams();drawEd();
 }
 </script>
