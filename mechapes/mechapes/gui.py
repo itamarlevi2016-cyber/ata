@@ -18,7 +18,7 @@ from . import search as se
 from .extract import TYPE_GROUPS
 from .rtlentry import RtlEntry
 from .index import (Indexer, add_folder, computer_roots, connect, load_file_text,
-                    remove_folder)
+                    onenote_folders, remove_folder)
 
 APP_NAME = "מחפש"
 HELP_TEXT = """איך מחפשים
@@ -60,7 +60,7 @@ ALL_PLACES = "כל התיקיות"
 ALL_TYPES = "כל הסוגים"
 ADD_COMPUTER = "➕ הוסף את כל המחשב…"
 TYPE_COLORS = {"Word": "#1a4fa0", "PDF": "#a01a1a", "Excel": "#1a7a3a",
-               "PowerPoint": "#b8560f", "דואר": "#6a3fa0"}
+               "PowerPoint": "#b8560f", "דואר": "#6a3fa0", "OneNote": "#7719aa"}
 
 
 _ONE_LINE_RE = re.compile(r"[\r\n\t\f\x0b]")
@@ -374,6 +374,7 @@ class App:
         d.add_command(label="ניהול תיקיות…", command=self.manage_folders)
         d.add_command(label="הוסף תיקייה…", command=self.add_folder)
         d.add_command(label="הוסף את כל המחשב", command=self.add_whole_computer)
+        d.add_command(label="הוסף את מחברות OneNote", command=self.add_onenote)
         d.add_separator()
         d.add_command(label="עדכן את המאגר עכשיו", accelerator="F5", command=self.update_index)
         d.add_checkbutton(label="עדכן אוטומטית בכל פתיחה", variable=self.auto_update)
@@ -562,6 +563,27 @@ class App:
             add_folder(self.con, r)  # folders already inside are merged
         self.refresh_folders()
         self.update_index()
+
+    def add_onenote(self):
+        folders = onenote_folders()
+        if not folders:
+            messagebox.showinfo(APP_NAME, (
+                "לא נמצאו במחשב הזה קבצים של OneNote.\n\n"
+                "התוכנה קוראת קובצי מחברת (‎.one) שנמצאים במחשב. מחברות ששמורות רק\n"
+                "ב-OneDrive מגיעות למחשב דרך הגיבוי האוטומטי של OneNote למחשב\n"
+                "(בתוכנת OneNote: קובץ ← אפשרויות ← שמירה וגיבוי).\n"
+                "אם המחברות שלך בתיקייה אחרת, אפשר להוסיף אותה ב\"הוסף תיקייה…\"."))
+            return
+        added = [f for f in folders if add_folder(self.con, f) is None]
+        self.refresh_folders()
+        if added:
+            self.update_index()
+            messagebox.showinfo(APP_NAME, "נוספו למאגר:\n\n" + "\n".join(added) + (
+                "\n\nמחברות ששמורות ב-OneDrive נקראות מהגיבוי האוטומטי של OneNote,\n"
+                "ולכן שינויים מהימים האחרונים עשויים להופיע רק אחרי הגיבוי הבא."))
+        else:
+            messagebox.showinfo(APP_NAME, "מחברות OneNote כבר נמצאות במאגר:\n\n"
+                                + "\n".join(folders))
 
     def welcome(self):
         if self.folder_rows():

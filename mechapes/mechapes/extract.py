@@ -20,7 +20,7 @@ DOCX_EXT = {".docx", ".docm", ".dotx", ".dotm"}
 XLSX_EXT = {".xlsx", ".xlsm", ".xltx"}
 PPTX_EXT = {".pptx", ".pptm", ".ppsx"}
 ODF_EXT = {".odt", ".ods", ".odp"}
-OTHER_EXT = {".pdf", ".rtf", ".doc", ".epub", ".xls", ".ppt", ".msg"}
+OTHER_EXT = {".pdf", ".rtf", ".doc", ".epub", ".xls", ".ppt", ".msg", ".one"}
 
 SUPPORTED_EXT = (TEXT_EXT | HTML_EXT | MAIL_EXT | DOCX_EXT | XLSX_EXT | PPTX_EXT
                  | ODF_EXT | OTHER_EXT)
@@ -34,6 +34,7 @@ TYPE_GROUPS = {
     "PDF": {".pdf"},
     "Excel": XLSX_EXT | {".xls", ".ods", ".csv", ".tsv"},
     "PowerPoint": PPTX_EXT | {".ppt", ".odp"},
+    "OneNote": {".one"},
     "דואר": {".eml", ".msg"},
     "טקסט / HTML": (TEXT_EXT - {".csv", ".tsv"}) | HTML_EXT | {".epub", ".mht", ".mhtml"},
 }
@@ -460,6 +461,113 @@ def extract_msg(path):
     return "\n".join(out)
 
 
+# ---------------------------------------------------------------- OneNote
+# A OneNote section file (.one) keeps every paragraph as a "property" inside
+# a "property set". We look for the properties that hold text and read the
+# set around each of them. This works without walking the whole file
+# structure, for both the desktop format and the format downloaded from
+# OneDrive.
+_ONE_TEXT_UNICODE = 0x1C001C22   # RichEditTextUnicode
+_ONE_TEXT_ASCII = 0x1C003498     # TextExtendedAscii
+_ONE_TITLE = 0x1C001CF3          # CachedTitleString
+_ONE_TEXT_IDS = (_ONE_TEXT_UNICODE, _ONE_TEXT_ASCII, _ONE_TITLE)
+_ONE_FIXED = {0x1: 0, 0x2: 0, 0x3: 1, 0x4: 2, 0x5: 4, 0x6: 8,
+              0x8: 0, 0xA: 0, 0xC: 0}           # data size by property type
+_ONE_COUNTED = (0x9, 0xB, 0xD)                  # 4-byte count, ids kept elsewhere
+
+
+# field marks, formula marks and the "embedded object" placeholder
+_ONE_JUNK_RE = re.compile("[\x00\ufdd0-\ufdef\ufffc]")
+
+
+def _one_parse_set(data, pos, depth=0):
+    """Parse a property set at pos. Returns ([(id, bytes)], end) or None."""
+    n = len(data)
+    if depth > 4 or pos + 2 > n:
+        return None
+    count = struct.unpack_from("<H", data, pos)[0]
+    if not 0 < count <= 200 or pos + 2 + 4 * count > n:
+        return None
+    ids = struct.unpack_from(f"<{count}I", data, pos + 2)
+    p = pos + 2 + 4 * count
+    out = []
+    for pid in ids:
+        kind = (pid >> 26) & 0x1F
+        if kind in _ONE_FIXED:
+            p += _ONE_FIXED[kind]
+        elif kind == 0x7:                        # length + data
+            if p + 4 > n:
+                return None
+            size = struct.unpack_from("<I", data, p)[0]
+            if size > 50_000_000 or p + 4 + size > n:
+                return None
+            out.append((pid, data[p + 4:p + 4 + size]))
+            p += 4 + size
+        elif kind in _ONE_COUNTED:
+            p += 4
+        elif kind == 0x10:                       # array of property sets
+            if p + 4 > n:
+                return None
+            sets = struct.unpack_from("<I", data, p)[0]
+            p += 4
+            if sets:
+                if sets > 10_000:
+                    return None
+                p += 4                           # the id shared by the sets
+                for _ in range(sets):
+                    sub = _one_parse_set(data, p, depth + 1)
+                    if sub is None:
+                        return None
+                    out += sub[0]
+                    p = sub[1]
+        elif kind == 0x11:                       # one nested property set
+            sub = _one_parse_set(data, p, depth + 1)
+            if sub is None:
+                return None
+            out += sub[0]
+            p = sub[1]
+        else:
+            return None
+        if p > n:
+            return None
+    return out, p
+
+
+def extract_one(path):
+    with open(path, "rb") as f:
+        data = f.read()
+    texts, seen, done = [], set(), set()
+    for wanted in _ONE_TEXT_IDS:
+        needle = struct.pack("<I", wanted)
+        hit = data.find(needle)
+        while hit != -1:
+            # the id is entry k of some set that starts 2 + 4k bytes earlier
+            for k in range(0, 200):
+                start = hit - 4 * k - 2
+                if start < 0:
+                    break
+                if start in done:
+                    break
+                parsed = _one_parse_set(data, start)
+                if parsed is None:
+                    continue
+                done.add(start)
+                for pid, raw in parsed[0]:
+                    if pid == _ONE_TEXT_ASCII:
+                        t = raw.decode("cp1252", "replace")
+                    elif pid in (_ONE_TEXT_UNICODE, _ONE_TITLE):
+                        t = raw.decode("utf-16-le", "replace")
+                    else:
+                        continue
+                    t = _ONE_JUNK_RE.sub("", t.replace("\x0b", "\n")).strip()
+                    if t and t not in seen:   # old versions of a page repeat its text
+                        seen.add(t)
+                        texts.append(t)
+                break
+            hit = data.find(needle, hit + 4)
+    return "\n".join(texts)
+
+
 # ---------------------------------------------------------------- dispatch
 def extract(path: str) -> str:
     ext = os.path.splitext(path)[1].lower()
@@ -491,4 +599,6 @@ def extract(path: str) -> str:
         return extract_mail(path)
     if ext == ".msg":
         return extract_msg(path)
+    if ext == ".one":
+        return extract_one(path)
     raise ExtractError("סוג קובץ לא נתמך")

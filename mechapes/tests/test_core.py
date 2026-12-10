@@ -309,3 +309,33 @@ def test_open_at_place(tmp_path):
     passage, word = opener.find_strings(t, a, a + 10, a + 3)
     assert word == "משה" and passage.startswith("משה אל העם") and "\n" not in passage
     assert opener.find_strings("a^b c", 0, 5, 3) == ("a^^b c", "a^^b")
+
+
+def test_onenote_section(tmp_path):
+    """A hand-made file with OneNote property sets (Unicode and plain text)."""
+    import struct
+
+    def prop_set(props):
+        ids = b"".join(struct.pack("<I", pid) for pid, _ in props)
+        body = b"".join(struct.pack("<I", len(d)) + d if (pid >> 26) & 0x1F == 7 else d
+                        for pid, d in props)
+        return struct.pack("<H", len(props)) + ids + body
+
+    heb = "בין השמשות ספק מן היום".encode("utf-16-le")
+    blob = (b"\xe4\x52\x5c\x7b" + b"\x00" * 60
+            + prop_set([(0x14001C01, b"\x05\x00\x00\x00"),      # some 4-byte property
+                        (0x1C001C22, heb),                        # RichEditTextUnicode
+                        (0x08001C10, b"")])                       # a flag
+            + b"\x99" * 37
+            + prop_set([(0x1C003498, b"plain english note")])      # TextExtendedAscii
+            + prop_set([(0x1C001C22, heb)]))                       # an older copy
+    path = tmp_path / "section.one"
+    path.write_bytes(blob)
+    assert ex.extract(str(path)) == "בין השמשות ספק מן היום\nplain english note"
+
+    dbfile = str(tmp_path / "i.db")
+    con = connect(dbfile)
+    add_folder(con, str(tmp_path))
+    assert Indexer(dbfile, workers=1).run()["errors"] == 0
+    res, _, _ = se.run_search(con, "השמשות ספק", mode=se.MODE_PHRASE)
+    assert [os.path.basename(r.path) for r in res] == ["section.one"]

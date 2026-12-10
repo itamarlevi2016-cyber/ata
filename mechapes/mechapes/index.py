@@ -188,6 +188,30 @@ def computer_roots():
     return [os.path.expanduser("~")]
 
 
+def onenote_folders():
+    """Folders on this computer where OneNote keeps section files (.one):
+    its own data folder (which holds the automatic backups of all
+    notebooks, including the ones stored in OneDrive) and notebooks saved
+    in Documents."""
+    found = []
+    local = os.environ.get("LOCALAPPDATA")
+    if local:
+        data = os.path.join(local, "Microsoft", "OneNote")
+        if os.path.isdir(data):
+            found.append(data)
+    docs = os.path.join(os.path.expanduser("~"), "Documents")
+    try:
+        for name in os.listdir(docs):
+            sub = os.path.join(docs, name)
+            if os.path.isdir(sub) and any(
+                    f.lower().endswith((".one", ".onetoc2"))
+                    for _, _, files in os.walk(sub) for f in files):
+                found.append(sub)
+    except OSError:
+        pass
+    return found
+
+
 def _under(path, dirs):
     return any(path == d or path.startswith(d.rstrip("\\/") + os.sep) for d in dirs)
 
