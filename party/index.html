@@ -37,6 +37,9 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .ftabs button.on{background:var(--card);color:#3b2a00;border-color:var(--card)}
 .board.focus{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
 .cell small{display:block;font:600 14px Assistant,sans-serif;opacity:.75}
+.present #choose,.present .plan,.present .host{display:none!important}
+.exitp{display:none;position:fixed;top:12px;left:12px;z-index:5;background:#0008;color:#fff;font-size:14px;min-height:36px;opacity:.55}
+.present .exitp{display:block}.exitp:hover,.exitp:focus-visible{opacity:1}
 .lvl{font-size:13px;color:#bfe0dc;margin-top:10px}
 .teams{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
 .team{flex:1 1 150px;background:#fff1;border-radius:14px;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -110,7 +113,7 @@ select{font:16px Assistant;min-height:44px;border-radius:10px;padding:0 10px}
       <h1>לוח החידות הגדול</h1>
       <p>מקרינים על הטלוויזיה, מתחלקים לקבוצות, וכל קבוצה בתורה בוחרת קטגוריה וניקוד. 100 קל לצעירים, 400 קשה לגדולים.</p>
     </div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap"><a href="#choose" class="ghost" style="display:inline-grid;place-items:center;min-height:44px;padding:0 16px;border-radius:12px;border:2px solid #fff;color:#fff;text-decoration:none;font-weight:600">בחירת חידות</a><button class="ghost" id="reset">משחק חדש</button></div>
+    <div class="host" style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" id="present" style="background:var(--card);color:#3b2a00">מסך לילדים (בלי תשובות)</button><a href="#choose" class="ghost" style="display:inline-grid;place-items:center;min-height:44px;padding:0 16px;border-radius:12px;border:2px solid #fff;color:#fff;text-decoration:none;font-weight:600">בחירת חידות</a><button class="ghost" id="reset">משחק חדש</button></div>
   </div>
   <div class="ftabs" id="ftabs" role="group" aria-label="התמקדות בקטגוריה"></div>
   <div class="board" id="board"></div>
@@ -140,6 +143,7 @@ select{font:16px Assistant;min-height:44px;border-radius:10px;padding:0 10px}
   </div>
 </div>
 
+<button type="button" class="exitp" id="exitp">יציאה ממסך הילדים</button>
 <section class="band ed" id="choose">
 <div class="wrap">
   <h2>בחירת חידות וניקוד</h2>
@@ -378,6 +382,10 @@ $('#secs').onchange=e=>{st.secs=+e.target.value;save()};
 let armed=false;
 $('#reset').onclick=e=>{if(!armed){armed=true;e.target.textContent='בטוח? לחץ שוב';setTimeout(()=>{armed=false;e.target.textContent='משחק חדש'},3000);return}
   st.uq={};st.teams.forEach(t=>t.s=0);armed=false;e.target.textContent='משחק חדש';save();drawBoard();drawTeams()};
+const syncP=()=>{document.documentElement.classList.toggle('present',location.hash==='#play')};
+addEventListener('hashchange',syncP);syncP();
+$('#present').onclick=()=>{location.hash='play';syncP();scrollTo(0,0);try{document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}};
+$('#exitp').onclick=()=>{location.hash='';syncP();try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}};
 drawBoard();drawTeams();drawEd();
 }
 </script>
