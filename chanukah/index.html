@@ -1,0 +1,1074 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>גלגל החידות של חנוכה</title>
+<meta name="claude:search" content="משחק חידון לחנוכה עם גלגל מזל מסתובב שבוחר מי עונה. שאלות אמריקאיות על חנוכה בשלוש רמות לפי גיל, טיימר, ניקוד וטבלת ניצחון, וגם מצב טריוויה למבוגרים. עיצוב לילה כחול וזהב עם חנוכייה דולקת, סביבונים ומנגינת מעוז צור.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Suez+One&family=Rubik:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#24123d; --paper:#fffaf0; --paper2:#f7ead0; --line:#e2d3b0; --gold:#d9a93a; --gold2:#a8741f; --gold3:#6e4a12;
+  --magenta:#1f5fd1; --sun:#ffcf3a; --cyan:#1fc8e6; --lime:#7ed957; --red:#e0354b; --green:#2e8f3e;
+  --sky1:#050f2b; --sky2:#0c2258; --sky3:#163b7d; --glow:rgba(255,190,90,.3); --accent:#1d4fa8; --muted:#5b4a6e;
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+}
+body.adults{--sky1:#050d26;--sky2:#0b1f46;--sky3:#122a4c;--glow:rgba(255,205,120,.2);--accent:#1d4e89}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px);height:100%;overflow-x:hidden}
+body{margin:0;min-height:100%;overflow-x:hidden;position:relative;color:#fff;font-family:"Rubik","Arial Hebrew","Segoe UI",Arial,sans-serif;
+  background:radial-gradient(ellipse 90% 40% at 50% 112%,var(--glow),transparent 70%),linear-gradient(180deg,var(--sky1),var(--sky2) 55%,var(--sky3));
+  background-color:var(--sky1);background-attachment:fixed}
+h1,h2{font-family:"Suez One","Rubik",Arial,sans-serif;font-weight:400}
+button{-webkit-tap-highlight-color:transparent}
+button:focus-visible,input:focus-visible{outline:3px solid #2a7de1;outline-offset:3px}
+
+/* ---------- sukkah night ---------- */
+.sky{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.stars{position:absolute;top:0;left:0;width:2px;height:2px;border-radius:50%}
+.stars.t{width:3px;height:3px;animation:twinkle 3.2s ease-in-out infinite alternate}
+@keyframes twinkle{from{opacity:.2}to{opacity:1}}
+.moon{position:absolute;top:calc(env(safe-area-inset-top,0px) + 38px);right:8%;width:clamp(54px,10vw,92px);aspect-ratio:1;border-radius:50%;
+  background:radial-gradient(circle at 38% 35%,#fffdf3,#f6e7b6 55%,#dfc47e);box-shadow:0 0 40px 10px rgba(255,236,170,.33),0 0 140px 50px rgba(255,236,170,.1)}
+.moon::after{content:"";position:absolute;inset:0;border-radius:50%;
+  background:radial-gradient(circle at 63% 60%,rgba(176,146,80,.32) 0 9%,transparent 10%),radial-gradient(circle at 38% 68%,rgba(176,146,80,.24) 0 6%,transparent 7%),radial-gradient(circle at 56% 30%,rgba(176,146,80,.2) 0 5%,transparent 6%)}
+.menorah{position:absolute;left:50%;bottom:64px;transform:translateX(-50%);width:min(78vw,560px);opacity:.8}
+.flame{animation:flick 1.6s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:50% 100%}
+@keyframes flick{0%{transform:scale(1,1)}50%{transform:scale(.9,1.12) rotate(-3deg)}100%{transform:scale(1.05,.94) rotate(2deg)}}
+.decor{position:absolute;top:0;left:0;z-index:1;pointer-events:none;display:block}
+.orn{animation:swing 4.5s ease-in-out infinite alternate;transform-box:view-box}
+@keyframes swing{from{transform:rotate(-5deg)}to{transform:rotate(5deg)}}
+
+main{position:relative;z-index:2;max-width:760px;margin:0 auto;padding:96px 16px 132px;display:flex;flex-direction:column;align-items:center}
+@media (max-width:560px){main{padding-top:86px}}
+.title{font-size:clamp(28px,6.4vw,50px);line-height:1.12;margin:0 0 18px;text-align:center;padding:0 56px;max-width:100%;overflow-wrap:anywhere;color:#fff3d6;
+  text-shadow:0 2px 0 var(--gold),0 4px 0 var(--gold2),0 6px 0 var(--gold3),0 12px 24px rgba(0,0,0,.6)}
+.sub{margin:0 0 18px;font-size:18px;color:#efe6ff;text-align:center}
+.screen{display:none;width:100%;flex-direction:column;align-items:center}
+.screen.active{display:flex}
+
+/* ---------- framed paper (like a sukkah poster) ---------- */
+.paper{background:linear-gradient(180deg,var(--paper),var(--paper2));color:var(--ink);border-radius:26px;
+  box-shadow:0 0 0 3px var(--gold),0 0 0 7px #fff4dc,0 0 0 9px var(--gold2),0 24px 60px rgba(0,0,0,.5);
+  outline:1.5px solid rgba(168,116,31,.4);outline-offset:-9px}
+
+/* ---------- buttons ---------- */
+.btn{font:inherit;font-weight:900;border:0;cursor:pointer;border-radius:999px;padding:15px 32px;font-size:21px;color:var(--ink);max-width:100%;
+  background:linear-gradient(180deg,#ffe27a,var(--sun));box-shadow:0 6px 0 #b57f00,0 10px 24px rgba(0,0,0,.35);transition:transform .1s,box-shadow .1s}
+.btn:active{transform:translateY(4px);box-shadow:0 2px 0 #b57f00}
+.btn[disabled]{opacity:.55;cursor:default}
+.btn.pink{background:linear-gradient(180deg,#5b9bff,var(--magenta));color:#fff;box-shadow:0 6px 0 #123a85,0 10px 24px rgba(0,0,0,.3)}
+.btn.gray{background:#efe5ff;box-shadow:0 6px 0 #a796c9}
+.ghost{font:inherit;font-weight:700;background:rgba(255,255,255,.06);color:#f1eaff;border:2px solid rgba(255,255,255,.3);border-radius:999px;padding:9px 18px;cursor:pointer;font-size:16px}
+
+/* ---------- setup ---------- */
+.panel{width:100%;max-width:600px;padding:24px 20px 20px}
+.panel h2{margin:0 0 10px;font-size:28px;text-align:center;color:var(--accent)}
+.lbl{margin:0 0 8px;text-align:center;font-weight:700;color:var(--muted)}
+.counts{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:18px}
+.cnt{font:inherit;font-family:"Suez One",sans-serif;font-size:21px;width:46px;height:46px;border-radius:50%;border:2px solid #d8c59a;background:#fff;color:var(--ink);cursor:pointer;transition:transform .12s}
+.cnt.on{background:var(--sun);border-color:var(--gold2);transform:scale(1.1);box-shadow:0 3px 0 var(--gold2)}
+.prow{display:flex;align-items:flex-start;gap:10px;padding:12px 0;border-top:1.5px dashed var(--line)}
+.num{flex:0 0 auto;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-family:"Suez One",sans-serif;font-size:21px;color:var(--ink);margin-top:3px;box-shadow:inset 0 -3px 0 rgba(0,0,0,.18)}
+.fields{flex:1;min-width:0;display:flex;flex-direction:column;gap:7px}
+.line{display:flex;gap:6px;align-items:center;min-width:0}
+.fields input{min-width:0;font:inherit;font-weight:700;border-radius:14px;border:2px solid var(--line);background:#fff;color:var(--ink)}
+.fields input:focus{border-color:#2a7de1;outline:none;box-shadow:0 0 0 3px rgba(42,125,225,.22)}
+.fields .nm{flex:1;font-size:20px;padding:9px 13px;height:48px}
+.fields .pr{flex:1;font-size:17px;padding:7px 12px;background:#fdf8ec;font-weight:500;height:42px}
+.fields .ag{width:72px;flex:0 0 auto;font-size:18px;padding:6px;text-align:center;height:40px}
+.pick{flex:0 0 auto;font:inherit;font-weight:700;font-size:15px;height:48px;padding:0 13px;border-radius:14px;border:0;background:#5b2bc4;color:#fff;cursor:pointer;box-shadow:0 3px 0 #36177e;white-space:nowrap}
+.pick:active{transform:translateY(2px);box-shadow:0 1px 0 #36177e}
+@media (max-width:400px){.pick .pt{display:none}.pick{font-size:20px;padding:0 11px}}
+.mini{flex:0 0 auto;width:44px;height:42px;border-radius:12px;border:0;background:var(--cyan);font-size:18px;cursor:pointer;box-shadow:0 3px 0 #0b8ea6}
+.aglbl{font-weight:700;color:var(--muted);font-size:15px}
+.lvl{font-size:14px;font-weight:700;color:#a35f00;min-width:0}
+.seg{display:flex;gap:4px;background:#efe3c8;border-radius:14px;padding:4px}
+.seg button{flex:1;min-width:0;font:inherit;font-weight:700;font-size:15px;border:0;border-radius:10px;padding:8px 4px;background:transparent;color:var(--muted);cursor:pointer}
+.seg button.on{background:#fff;color:var(--ink);box-shadow:0 2px 0 #d2bd8c}
+.note{font-size:15px;color:var(--muted);text-align:center;margin:6px 0 16px;line-height:1.55}
+.center{display:flex;justify-content:center}
+.err{min-height:24px;text-align:center;color:var(--red);font-weight:700;margin-top:10px}
+
+/* ---------- game ---------- */
+.topbar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center;margin-bottom:6px;max-width:100%}
+.chip{display:flex;align-items:center;gap:7px;padding:5px 7px 5px 12px;border-radius:999px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);font-weight:700;font-size:16px;max-width:100%;min-width:0}
+.chip .cn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.dot{width:18px;height:18px;border-radius:50%;box-shadow:0 0 10px currentColor;flex:0 0 auto}
+.pts{background:#fff3d6;color:var(--ink);border-radius:999px;padding:1px 9px;font-weight:900;flex:0 0 auto}
+.pts.neg{background:#ffd0d0;color:#a00}
+.wheel-wrap{position:relative;width:min(86vw,52vh,460px);aspect-ratio:1;margin:22px 0 20px}
+.wheel-wrap::before{content:"";position:absolute;inset:-9%;border-radius:50%;background:radial-gradient(circle,rgba(255,205,110,.4),transparent 68%);pointer-events:none}
+#wheel{position:relative;width:100%;height:100%;display:block}
+.pointer{position:absolute;top:-24px;left:50%;width:46px;height:58px;margin-left:-23px;z-index:3;transform-origin:50% 35%;filter:drop-shadow(0 5px 4px rgba(0,0,0,.45))}
+.pointer svg{width:100%;height:100%;display:block}
+.pointer.tick{animation:tick .12s}
+@keyframes tick{50%{transform:rotate(-12deg)}}
+.hub{position:absolute;inset:0;margin:auto;width:23%;height:23%;border-radius:50%;border:4px solid #fff6dc;cursor:pointer;color:var(--ink);font:inherit;font-weight:900;font-size:clamp(14px,3.4vw,19px);
+  background:radial-gradient(circle at 35% 30%,#fffbd0,#f4dc2c 45%,#b89400);box-shadow:0 0 0 4px var(--gold2),0 8px 20px rgba(0,0,0,.45)}
+.hub:active{transform:scale(.96)}
+.gamebtns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:18px}
+
+/* ---------- overlays ---------- */
+.overlay{position:fixed;inset:0;z-index:40;display:none;background:rgba(5,8,28,.8);padding:20px;overflow-y:auto;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+.overlay.show{display:flex}
+.overlay>*{margin:auto}
+.turn{text-align:center;max-width:100%;animation:pop .45s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{from{transform:scale(.3);opacity:0}}
+.turn .lead{font-size:26px;margin-bottom:14px;color:#fff3d6}
+.namebtn{font-family:"Suez One",sans-serif;font-size:64px;line-height:1.12;border:5px solid #fff;border-radius:32px;padding:14px 34px;cursor:pointer;color:var(--ink);max-width:calc(100vw - 40px);overflow-wrap:anywhere;
+  box-shadow:0 0 0 6px rgba(255,255,255,.18),0 0 60px rgba(255,220,140,.45);animation:pulse 1.1s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.06)}}
+.turn .hint{margin-top:18px;font-size:18px;color:#e9ddff}
+.box{max-width:520px;width:100%;text-align:center;padding:28px 24px;animation:pop .5s cubic-bezier(.2,1.6,.4,1)}
+.box h2{margin:0 0 8px;font-size:34px;color:var(--accent)}
+.box p{font-size:20px;line-height:1.6;margin:0 0 20px;font-weight:500;overflow-wrap:anywhere}
+.boxbtns{display:flex;gap:12px;justify-content:center;align-items:center;flex-wrap:wrap}
+.speak{font-size:24px;width:52px;height:52px;border-radius:50%;border:0;cursor:pointer;background:var(--cyan);box-shadow:0 4px 0 #0b8ea6;flex:0 0 auto}
+
+/* names bank */
+.sheet{max-width:680px;width:100%;padding:20px 18px 16px;display:flex;flex-direction:column;max-height:calc(100vh - 40px);max-height:calc(100dvh - 40px)}
+.sheethead{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.sheethead h2{margin:0;font-size:28px;color:var(--accent)}
+.x{flex:0 0 auto;width:44px;height:44px;border-radius:50%;border:2px solid #d8c59a;background:#fff;font-size:19px;cursor:pointer;color:var(--ink)}
+.sheetsub{margin:4px 0 10px;color:var(--muted);font-size:15px;line-height:1.5}
+.search{font:inherit;font-size:18px;padding:10px 14px;border-radius:14px;border:2px solid var(--line);width:100%;background:#fff;color:var(--ink)}
+.search:focus{border-color:#2a7de1;outline:none}
+.letters{display:flex;gap:5px;overflow-x:auto;padding:10px 2px 8px;flex:0 0 auto}
+.letters button{flex:0 0 auto;min-width:40px;height:40px;padding:0 8px;border-radius:12px;border:0;background:#efe3c8;font:inherit;font-weight:700;font-size:18px;color:var(--ink);cursor:pointer}
+.letters button.on{background:var(--accent);color:#fff}
+.nlist{overflow-y:auto;flex:1;min-height:120px;display:flex;flex-direction:column;gap:8px;padding:2px 2px 6px}
+.nentry{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 10px;border-radius:16px;background:#fff;border:1.5px solid #eadfc6}
+.nentry[hidden]{display:none}
+.gfilter{display:flex;gap:6px;margin:0 0 10px}
+.gfilter button{flex:1;height:42px;border-radius:12px;border:0;background:#efe3c8;font:inherit;font-weight:700;font-size:17px;color:var(--ink);cursor:pointer}
+.gfilter button.on{background:var(--accent);color:#fff}
+.nentry.g .nchip.main{background:linear-gradient(180deg,#ffd0e6,#ff9cc8);border-color:#d0577f}
+.nchip{font-family:"Rubik","Arial Hebrew",Arial,sans-serif;font-weight:500;font-size:18px;border:1.5px solid #dccaa0;background:#fdf8ec;color:var(--ink);border-radius:999px;padding:4px 12px;cursor:pointer;line-height:1.5}
+.nchip.main{font-weight:900;font-size:21px;background:linear-gradient(180deg,#ffe27a,var(--sun));border-color:var(--gold2)}
+.nchip:hover{background:#fff1c2}
+.nempty{text-align:center;color:var(--muted);padding:24px 8px}
+
+/* ---------- quiz ---------- */
+.qcard{width:100%;max-width:640px;padding:22px 20px 24px}
+.qhead{display:flex;align-items:center;justify-content:space-between;gap:8px 10px;margin-bottom:12px;flex-wrap:wrap}
+.who{display:flex;align-items:center;gap:10px;font-family:"Suez One",sans-serif;font-size:26px;min-width:0;overflow-wrap:anywhere}
+.badge{font-size:14px;font-weight:700;background:#efe3c8;color:var(--ink);padding:5px 12px;border-radius:999px;white-space:nowrap}
+.timer{display:flex;align-items:center;gap:10px}
+.tbar{flex:1;height:16px;border-radius:999px;background:#eadfc6;overflow:hidden;box-shadow:inset 0 2px 3px rgba(0,0,0,.15)}
+.tfill{height:100%;width:100%;background:var(--lime);border-radius:999px}
+.tnum{font-family:"Suez One",sans-serif;font-size:26px;width:44px;text-align:center}
+.tnum.hurry{color:var(--red);animation:pulse .5s infinite}
+.question{font-size:clamp(21px,4.6vw,29px);font-weight:900;line-height:1.4;margin:16px 0 18px;text-align:center;overflow-wrap:anywhere}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media (max-width:520px){.opts{grid-template-columns:minmax(0,1fr)}}
+.opt{font:inherit;font-weight:700;font-size:19px;text-align:right;display:flex;align-items:center;gap:12px;cursor:pointer;padding:12px 14px;border-radius:18px;border:2px solid #eadfc6;background:#fff;color:var(--ink);box-shadow:0 4px 0 #dccaa0;transition:transform .1s;min-width:0}
+.opt span:last-child{min-width:0;overflow-wrap:anywhere}
+.opt:active{transform:translateY(3px)}
+.opt[disabled]{cursor:default}
+.opt .let{flex:0 0 auto;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:#fff;font-family:"Suez One",sans-serif;font-size:19px}
+.opt.wrong{background:#ffc2ca;border-color:var(--red);animation:shake .45s}
+.opt.right{background:#a8e88a;border-color:var(--green);transform:scale(1.03)}
+.opt.dim{opacity:.4}
+@keyframes shake{20%{transform:translateX(-10px)}40%{transform:translateX(10px)}60%{transform:translateX(-6px)}80%{transform:translateX(6px)}}
+.feedback{min-height:30px;margin-top:18px;text-align:center;font-size:22px;font-weight:900;color:var(--green);overflow-wrap:anywhere}
+.feedback.bad{color:var(--red)}
+.explain{text-align:center;font-size:18px;color:var(--muted);margin-top:6px;line-height:1.55;overflow-wrap:anywhere}
+.next{display:flex;justify-content:center;margin-top:18px}
+.qcard.over{animation:flash .6s 2}
+@keyframes flash{50%{box-shadow:0 0 0 3px var(--red),0 0 0 9px #ffd6dc,0 0 60px var(--red)}}
+
+/* ---------- final ---------- */
+.ftitle{font-size:clamp(30px,7vw,42px);margin:0 0 4px;text-align:center;color:#fff3d6;text-shadow:0 2px 0 var(--gold),0 4px 0 var(--gold2),0 10px 20px rgba(0,0,0,.5)}
+.board{width:100%;max-width:560px;display:flex;flex-direction:column;gap:12px;margin:10px 0 22px}
+.brow{display:flex;align-items:center;gap:12px;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.18);border-radius:22px;padding:12px 16px;min-width:0}
+.brow.first{background:linear-gradient(135deg,rgba(255,207,58,.42),rgba(224,35,111,.3));border-color:var(--sun);box-shadow:0 0 40px rgba(255,207,58,.4)}
+.medal{font-size:38px;width:46px;text-align:center;flex:0 0 auto}
+.brow .bn{flex:1;min-width:0;font-family:"Suez One",sans-serif;font-size:25px;display:flex;align-items:center;gap:10px;overflow-wrap:anywhere}
+.det{font-size:15px;color:#e9ddff}
+.big{font-family:"Suez One",sans-serif;font-size:32px}
+.crown{animation:pulse 1s infinite;display:inline-block}
+
+/* ---------- bottom tabs & side buttons ---------- */
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:35;display:flex;justify-content:center;gap:8px;padding:10px 10px calc(10px + env(safe-area-inset-bottom,0px));
+  background:rgba(6,9,30,.92);border-top:2px solid rgba(217,169,58,.55);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.tab{font:inherit;font-weight:900;font-size:16px;flex:1;min-width:0;max-width:200px;padding:11px 6px;border-radius:16px;border:2px solid rgba(255,255,255,.28);background:transparent;color:#fff;cursor:pointer;line-height:1.25}
+.tab.on{background:#fff3d6;color:var(--ink);border-color:var(--gold)}
+.tab.end{background:var(--magenta);border-color:#cfe0ff}
+@media (max-width:400px){.tab{font-size:14px;padding:10px 4px}}
+.side{position:fixed;z-index:36;top:calc(env(safe-area-inset-top,0px) + 20px);left:12px;display:flex;flex-direction:column;gap:8px}
+.round{width:46px;height:46px;border-radius:50%;border:2px solid #fff3d6;background:#1f5fd1;font-size:21px;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.4)}
+.round.alt{background:#5b2bc4}
+.round.sm{width:40px;height:40px;font-size:17px;background:#3b3550}
+/* own music */
+.mush{margin:14px 0 4px;font-size:20px;color:var(--ink)}
+.urlrow{display:flex;gap:8px;align-items:center}
+.urlrow .search{flex:1;min-width:0;text-align:left}
+.btn.gobtn{padding:11px 20px;font-size:18px;flex:0 0 auto;box-shadow:0 4px 0 #b57f00}
+.btn.sm{padding:11px 20px;font-size:17px;box-shadow:0 4px 0 #a796c9}
+.btn.pink.sm{box-shadow:0 4px 0 #123a85}
+.musbtns{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 4px}
+.muserr{min-height:1.4em;margin:6px 0 0;color:#b3123f;font-weight:700;font-size:15px;line-height:1.4}
+.ytmini{position:fixed;z-index:34;left:12px;bottom:calc(82px + env(safe-area-inset-bottom,0px));width:clamp(170px,28vw,260px);border-radius:14px;overflow:hidden;background:#000;border:2px solid #fff3d6;box-shadow:0 6px 18px rgba(0,0,0,.5)}
+.ytmini[hidden]{display:none}
+.ytbar{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:3px 4px 3px 10px;background:#3b3550;color:#fff;font-size:13px;font-weight:700}
+.ytbar button{width:30px;height:30px;border-radius:50%;border:0;background:rgba(255,255,255,.15);color:#fff;font-size:14px;cursor:pointer}
+.ytbox{aspect-ratio:16/9}
+.ytbox iframe,.ytbox>div{width:100%;height:100%;display:block;border:0}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50}
+.toast{position:fixed;bottom:calc(92px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);z-index:60;background:#fff3d6;color:var(--ink);font-weight:700;padding:10px 18px;border-radius:999px;display:none;max-width:calc(100vw - 32px);text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.4)}
+@media (prefers-reduced-motion: reduce){.stars.t,.orn,.flame,.namebtn,.crown,.tnum.hurry{animation:none}}
+</style>
+</head>
+<body>
+<div class="sky" id="sky" aria-hidden="true"><svg class="menorah" id="menorah" viewBox="0 0 400 260"></svg></div>
+<svg class="decor" id="decor" aria-hidden="true"></svg>
+
+<main>
+  <h1 class="title" id="title">גלגל החידות של חנוכה 🕎</h1>
+
+  <section class="screen active" id="setup">
+    <div class="panel paper">
+      <h2 id="setupTitle">מי משחק?</h2>
+      <p class="lbl">כמה שחקנים?</p>
+      <div class="counts" id="counts"></div>
+      <div id="rows"></div>
+      <p class="note" id="setupNote"></p>
+      <div class="center"><button class="btn" id="startBtn">🎡 מתחילים לשחק</button></div>
+      <div class="err" id="err"></div>
+    </div>
+  </section>
+
+  <section class="screen" id="game">
+    <div class="topbar" id="score"></div>
+    <div class="wheel-wrap">
+      <div class="pointer" id="pointer"><svg viewBox="0 0 48 60" aria-hidden="true"><defs><linearGradient id="pg" x1="0" x2="1"><stop offset="0" stop-color="#fff1b0"/><stop offset=".5" stop-color="#e2a92b"/><stop offset="1" stop-color="#8f600f"/></linearGradient></defs><path d="M24 58 L7 28 A19 19 0 1 1 41 28 Z" fill="url(#pg)" stroke="#5a3a00" stroke-width="2" stroke-linejoin="round"/><circle cx="24" cy="20" r="8" fill="#2f6fd6" stroke="#fff6dc" stroke-width="2.5"/><circle cx="21.5" cy="17.5" r="2.4" fill="#fff" opacity=".7"/></svg></div>
+      <canvas id="wheel" aria-label="גלגל המזל"></canvas>
+      <button class="hub" id="hub">סובבו!</button>
+    </div>
+    <button class="btn" id="spinBtn">🎡 לסובב את הגלגל</button>
+    <div class="gamebtns"><button class="ghost" id="editBtn">✏️ לשנות שחקנים</button></div>
+  </section>
+
+  <section class="screen" id="quiz">
+    <div class="qcard paper" id="qcard">
+      <div class="qhead">
+        <div class="who"><span class="dot" id="qdot"></span><span id="qname"></span></div>
+        <span class="badge" id="qbadge"></span>
+      </div>
+      <div class="timer"><div class="tbar"><div class="tfill" id="tfill"></div></div><div class="tnum" id="tnum">20</div></div>
+      <div class="question" id="qtext"></div>
+      <div class="opts" id="opts"></div>
+      <div class="feedback" id="feedback" aria-live="polite"></div>
+      <div class="explain" id="explain"></div>
+      <div class="next"><button class="btn" id="continueBtn" hidden>🎡 ממשיכים</button></div>
+    </div>
+  </section>
+
+  <section class="screen" id="final">
+    <h2 class="ftitle">🏆 טבלת הניצחון 🏆</h2>
+    <p class="sub" id="finalSub"></p>
+    <div class="board" id="board"></div>
+    <div class="gamebtns">
+      <button class="btn" id="newGameBtn">🔄 משחק חדש</button>
+      <button class="ghost" id="backBtn">↩️ חזרה למשחק</button>
+    </div>
+  </section>
+</main>
+
+<div class="overlay" id="turnOverlay"><div class="turn">
+  <div class="lead">🎉 התור של...</div><button class="namebtn" id="nameBtn"></button><div class="hint">לחצו על השם כדי לקבל שאלה</div>
+</div></div>
+
+<div class="overlay" id="factOverlay"><div class="box paper">
+  <h2>💡 הידעת?</h2><p id="factText"></p>
+  <div class="boxbtns"><button class="speak" id="factSpeak" aria-label="להקריא">🔊</button><button class="btn pink" id="factBtn">וואו! ממשיכים 🎡</button></div>
+</div></div>
+
+<div class="overlay" id="endOverlay"><div class="box paper">
+  <h2>🏁 לסיים את המשחק?</h2><p>נעבור לטבלת הניצחון עם הניקוד של כולם.</p>
+  <div class="boxbtns"><button class="btn pink" id="endYes">כן, לטבלת הניצחון</button><button class="btn gray" id="endNo">עוד לא</button></div>
+</div></div>
+
+<div class="overlay" id="namesOverlay"><div class="sheet paper" role="dialog" aria-modal="true" aria-labelledby="namesTitle">
+  <div class="sheethead"><h2 id="namesTitle">📖 מאגר השמות</h2><button class="x" id="namesClose" aria-label="סגירה">✕</button></div>
+  <p class="sheetsub">לוחצים על שם או כינוי. השם נכנס לשורה, והגרסה המנוקדת נכנסת ל"איך מבטאים".</p>
+  <div class="gfilter" id="gfilter" role="tablist" aria-label="בנים או בנות"><button type="button" data-g="all" class="on">הכל</button><button type="button" data-g="b">👦 בנים</button><button type="button" data-g="g">👧 בנות</button></div>
+  <input class="search" id="namesSearch" type="search" placeholder="חיפוש שם או כינוי..." autocomplete="off">
+  <div class="letters" id="letters" role="tablist" aria-label="סינון לפי אות"></div>
+  <div class="nlist" id="nlist"></div>
+</div></div>
+
+<div class="overlay" id="musicOverlay"><div class="sheet paper" role="dialog" aria-modal="true" aria-labelledby="musTitle">
+  <div class="sheethead"><h2 id="musTitle">🎶 מוזיקה משלכם</h2><button class="x" id="musClose" aria-label="סגירה">✕</button></div>
+  <h3 class="mush">🔗 קישור מהרשת</h3>
+  <p class="sheetsub">מדביקים קישור ליוטיוב (סרטון או פלייליסט), או קישור ישיר לקובץ שמע כמו mp3.</p>
+  <div class="urlrow"><input class="search" id="musUrl" type="url" inputmode="url" dir="ltr" placeholder="https://www.youtube.com/watch?v=..." autocomplete="off"><button class="btn gobtn" id="musGo" type="button">▶ נגן</button></div>
+  <p class="muserr" id="musErr" role="alert"></p>
+  <h3 class="mush">📁 קובץ מהמכשיר</h3>
+  <div class="musbtns"><button class="btn gray sm" id="musFile" type="button">בחירת קובץ שמע</button><button class="btn pink sm" id="musBack" type="button" hidden>↺ חזרה לניגון המקורי</button></div>
+</div></div>
+
+<div class="ytmini" id="ytMini" hidden><div class="ytbar"><span>🎶 מתנגן מיוטיוב</span><button id="ytClose" type="button" aria-label="עצירה וחזרה לניגון המקורי">✕</button></div><div class="ytbox"><div id="ytFrame"></div></div></div>
+
+<nav class="tabs">
+  <button class="tab on" id="tabKids">🧒 חידון ילדים</button>
+  <button class="tab" id="tabAdults">🧠 חידון למבוגרים</button>
+  <button class="tab end" id="tabEnd">🏁 סיום משחק</button>
+</nav>
+
+<div class="side">
+  <button class="round" id="musicBtn" aria-label="לכבות מוזיקה">🎵</button>
+  <button class="round alt" id="fileBtn" aria-label="מוזיקה משלכם: קובץ או קישור" title="מוזיקה משלכם: קובץ או קישור">🎶</button>
+  <button class="round sm" id="revertBtn" aria-label="חזרה לניגון המקורי" title="חזרה לניגון המקורי" hidden>↺</button>
+</div>
+<input type="file" id="fileInput" accept="audio/*,.mp3,.m4a,.wav,.ogg" hidden>
+<div class="toast" id="toast"></div>
+<canvas id="fx"></canvas>
+
+<script>
+/* ================= QUESTIONS (first answer = correct) ================= */
+const BANK={
+small:[
+ {q:'כמה ימים חוגגים את חנוכה?',a:['שמונה 8️⃣','שלושה 3️⃣','יום אחד 1️⃣','עשרה 🔟'],e:'חנוכה נמשכת שמונה ימים.'},
+ {q:'מה מדליקים בכל ערב של חנוכה?',a:['נרות בחנוכייה 🕯️','מדורה גדולה 🔥','זיקוקים 🎆','פנס 🔦'],e:'בכל ערב מדליקים נרות בחנוכייה.'},
+ {q:'במה משחקים ומסובבים בחנוכה?',a:['סביבון','כדורגל ⚽','חבל קפיצה','קלפים 🃏'],e:'מסובבים סביבון ורואים על איזו אות הוא נופל.'},
+ {q:'איזה מאכל מתוק אוכלים בחנוכה?',a:['סופגנייה 🍩','מצה 🫓','אוזני המן','אבטיח 🍉'],e:'סופגניות מטוגנות בשמן, זכר לנס פך השמן.'},
+ {q:'איזה עוד מאכל מטוגן בשמן אוכלים בחנוכה?',a:['לביבות 🥔','גלידה 🍦','סלט ירקות 🥗','קורנפלקס 🥣'],e:'לביבות מטוגנות בשמן, זכר לנס.'},
+ {q:'מה כתוב על הסביבון בארץ ישראל?',a:['נס גדול היה פה','שבת שלום','חג שמח','מזל טוב'],e:'נ, ג, ה, פ: נס גדול היה פה!'},
+ {q:'איך קוראים לנר שמדליקים בעזרתו את שאר הנרות?',a:['השמש ☀️','הירח 🌙','הכוכב ⭐','המלך 👑'],e:'השמש עומד קצת בצד, גבוה או נמוך משאר הנרות.'},
+ {q:'מה היה בפך הקטן שמצאו בבית המקדש?',a:['שמן 🫒','מים 💧','חלב 🥛','מיץ ענבים 🍇'],e:'שמן זית טהור, שהספיק רק ליום אחד.'},
+ {q:'כמה זמן דלק השמן מהפך הקטן?',a:['שמונה ימים 8️⃣','שעה אחת ⏱️','יום אחד 1️⃣','שנה שלמה 📅'],e:'זה הנס של חנוכה!'},
+ {q:'איפה מעמידים את החנוכייה?',a:['ליד הפתח או ליד החלון 🪟','בתוך המקרר 🧊','מתחת למיטה 🛏️','באמבטיה 🛁'],e:'כדי שכולם יראו את הנרות ויזכרו את הנס.'},
+ {q:'כמה נרות מדליקים בלילה הראשון, בלי השמש?',a:['אחד 1️⃣','שמונה 8️⃣','חמישה 5️⃣','אף אחד 0️⃣'],e:'בכל לילה מוסיפים עוד נר אחד.'},
+ {q:'כמה נרות מדליקים בלילה האחרון, בלי השמש?',a:['שמונה 8️⃣','אחד 1️⃣','שלושה 3️⃣','עשרים 2️⃣0️⃣'],e:'בלילה השמיני החנוכייה מלאה!'},
+ {q:'מי היה הגיבור של חנוכה?',a:['יהודה המכבי 🛡️','פרעה 👑','גוליית 🗿','המן 🎭'],e:'יהודה המכבי ואחיו נלחמו ביוונים וניצחו.'},
+ {q:'מה נותנים לילדים בחנוכה?',a:['דמי חנוכה 🪙','משלוח מנות 🎁','מצות 🫓','שופר 📯'],e:'נוהגים לתת לילדים מטבעות, דמי חנוכה.'},
+ {q:'מה אומרים לחברים בחנוכה?',a:['חנוכה שמח! 🕎','פורים שמח! 🎭','שנה טובה! 🍎','פסח כשר! 🫓'],e:'חנוכה שמח!'},
+ {q:'איזה שיר שרים אחרי הדלקת הנרות?',a:['מעוז צור 🎶','יום הולדת שמח 🎂','שיר הלולב 🌴','שיר הגשם 🌧️'],e:'מעוז צור ישועתי, לך נאה לשבח...'},
+ {q:'נגד מי נלחמו המכבים?',a:['היוונים','המצרים','הפלישתים','הרומאים'],e:'מלך יוון רצה שהיהודים יפסיקו לשמור את התורה.'},
+ {q:'באיזה בית מצאו את פך השמן?',a:['בבית המקדש 🏛️','בבית של סבתא 🏠','בבית הספר 🏫','בבית החולים 🏥'],e:'אחרי הניצחון חזרו המכבים לבית המקדש.'}
+],
+mid:[
+ {q:'באיזה תאריך מתחילה חנוכה?',a:['כ"ה בכסלו','ט"ו בשבט','י"ד באדר','א\' בתשרי'],e:'ביום הזה נחו מהמלחמה. יש שאומרים: חנו בכ"ה.'},
+ {q:'באיזה חודש עברי מסתיימת חנוכה?',a:['טבת','כסלו','שבט','חשוון'],e:'חנוכה מתחילה בכסלו ונגמרת בב\' או בג\' בטבת.'},
+ {q:'איך קראו למלך היווני שגזר גזירות על היהודים?',a:['אנטיוכוס','נבוכדנצר','אחשוורוש','פרעה'],e:'אנטיוכוס רצה להשכיח מהיהודים את התורה.'},
+ {q:'כמה נרות מדליקים בכל ימי החנוכה יחד, בלי השמש?',a:['36','44','8','64'],e:'1+2+3+...+8 = 36. עם השמש: 44.'},
+ {q:'איך קראו לאבא של יהודה המכבי?',a:['מתתיהו','אליהו','אהרן','שמעון'],e:'מתתיהו בן יוחנן הכהן.'},
+ {q:'כמה בנים היו למתתיהו?',a:['5','3','7','12'],e:'יוחנן, שמעון, יהודה, אלעזר ויונתן.'},
+ {q:'באיזה מקום התחיל מרד החשמונאים?',a:['מודיעין','ירושלים','חברון','צפת'],e:'במודיעין מתתיהו קם נגד שליחי המלך.'},
+ {q:'לפי המסורת, "מכבי" הם ראשי תיבות של...',a:['מי כמוכה באלים ה\'','מלך כל בני ישראל','משה כהן בן יעקב','מעוז כוח בית ישראל'],e:'הפסוק משירת הים.'},
+ {q:'איזו גיבורה מסופר שהצילה את עירה, ונקשרת לחנוכה?',a:['יהודית','אסתר','דבורה','רות'],e:'ולכן יש נוהגים לאכול בחנוכה מאכלי חלב.'},
+ {q:'מה טימאו היוונים כשנכנסו לבית המקדש?',a:['את כל השמנים','את ספרי התורה','את הלחם','את המים'],e:'ונשאר רק פך אחד טהור.'},
+ {q:'איך ידעו שהשמן בפך שנמצא טהור?',a:['הוא היה חתום בחותמו של כהן גדול','הוא היה בצבע זהב','הוא היה כבד מאוד','הוא היה חם'],e:'כך מספרת הגמרא.'},
+ {q:'איזו תוספת אומרים בחנוכה בשמונה עשרה ובברכת המזון?',a:['על הניסים','יעלה ויבוא','עננו','זכרנו לחיים'],e:'"על הניסים ועל הפורקן..."'},
+ {q:'למה מדליקים שמש ליד נרות החנוכה?',a:['כי אסור להשתמש לאור נרות החנוכה','כדי שיהיה יותר אור לקרוא','כי זה יפה יותר','כדי לחסוך גפרורים'],e:'אם ישתמשו באור, ישתמשו באור של השמש.'},
+ {q:'כמה ברכות מברכים בהדלקה בלילה הראשון?',a:['3','2','1','4'],e:'להדליק נר חנוכה, שעשה ניסים ושהחיינו.'},
+ {q:'כמה ברכות מברכים בהדלקה בשאר הלילות?',a:['2','3','1','4'],e:'להדליק נר חנוכה ושעשה ניסים.'},
+ {q:'לפי אחד הטעמים, מה פירוש המילה "חנוכה"?',a:['חנו בכ"ה','חן וכבוד','חנו כמה ימים','חנות של שמן'],e:'חנו מהמלחמה בכ"ה בכסלו.'},
+ {q:'מה אומרים בתפילה בכל שמונת ימי החנוכה?',a:['הלל שלם','סליחות','תחנון','קינות'],e:'ולא אומרים תחנון.'}
+],
+big:[
+ {q:'באיזו מסכת בגמרא נמצאת הסוגיה "מאי חנוכה"?',a:['שבת','פסחים','מגילה','ברכות'],e:'מסכת שבת, דף כ"א עמוד ב.'},
+ {q:'איזו פרשה קוראים בתורה בימי חנוכה?',a:['פרשת הנשיאים','פרשת בראשית','פרשת ויקהל','פרשת זכור'],e:'חנוכת המזבח, בפרשת נשא.'},
+ {q:'כמה ימים נמשכה חנוכת המזבח במדבר, בימי משה?',a:['12','8','7','40'],e:'כל יום הקריב נשיא של שבט אחר.'},
+ {q:'איך נקרא היום השמיני של חנוכה?',a:['זאת חנוכה','הושענא רבה','שמיני עצרת','יום טוב שני'],e:'על שם הפסוק "זאת חנוכת המזבח" שקוראים בו.'},
+ {q:'כמה שמן צריך לשים בנר חנוכה לכל הפחות?',a:['כדי שידלק חצי שעה','כדי שידלק כל הלילה','כזית','רביעית'],e:'שיעור הזמן של המצווה.'},
+ {q:'לפי בית שמאי, כמה נרות מדליקים בלילה הראשון?',a:['8','1','2','4'],e:'ובכל לילה פוחתים. הלכה כבית הלל: מתחילים באחד ומוסיפים.'},
+ {q:'מהי הדרגה הגבוהה ביותר בהדלקה לפי הגמרא?',a:['מהדרין מן המהדרין','נר איש וביתו','המהדרין','הדלקה בבית הכנסת'],e:'נר איש וביתו, המהדרין, ומהדרין מן המהדרין: מוסיף והולך.'},
+ {q:'איזה שם חתום בראשי הבתים של "מעוז צור"?',a:['מרדכי','משה','מנחם','מאיר'],e:'מ-ע-ו-ז... ראשי הבתים יוצרים את השם מרדכי.'},
+ {q:'מה ההפטרה של שבת חנוכה?',a:['רני ושמחי בת ציון','חזון ישעיהו','שובה ישראל','נחמו נחמו עמי'],e:'מספר זכריה, על המנורה שראה הנביא.'},
+ {q:'נר חנוכה שכבה לפני הזמן. מה הדין?',a:['אין זקוק לה','חייבים להדליק שוב ולברך','צריך להתענות','מדליקים מחר נר נוסף'],e:'"כבתה אין זקוק לה". נוהגים להדליק שוב בלי ברכה.'},
+ {q:'באיזה יום מימי החנוכה חל תמיד ראש חודש טבת?',a:['ביום השישי','ביום הראשון','ביום השמיני','ביום הרביעי'],e:'וכשראש חודש יומיים, גם ביום השביעי.'},
+ {q:'נר חנוכה שהונח גבוה יותר מ... פסול',a:['20 אמה','10 טפחים','3 טפחים','100 אמה'],e:'כי שם העין לא שולטת. ומצווה להניחו למטה מעשרה טפחים.'},
+ {q:'לפי הגמרא, עד מתי זמן הדלקת נר חנוכה?',a:['עד שתכלה רגל מן השוק','עד חצות הלילה','עד עלות השחר','עד שהשמש שוקעת'],e:'כל עוד יש אנשים ברחוב שרואים את הנרות.'},
+ {q:'שבת חנוכה שחלה בראש חודש טבת: מכמה ספרי תורה קוראים?',a:['3','2','1','4'],e:'של שבת, של ראש חודש ושל חנוכה.'},
+ {q:'מי שלא הדליק וראה נר חנוכה בלילה הראשון: כמה ברכות הוא מברך?',a:['2','1','3','אף אחת'],e:'שעשה ניסים ושהחיינו. משם והלאה: אחת.'},
+ {q:'יש לו כסף רק לנר חנוכה או לנר שבת. מה קודם?',a:['נר שבת','נר חנוכה','חצי מכל אחד','מה שזול יותר'],e:'נר ביתו קודם, משום שלום בית.'},
+ {q:'יש לו כסף רק לנר חנוכה או ליין לקידוש. מה קודם?',a:['נר חנוכה','יין לקידוש','חצי מכל אחד','אף אחד מהם'],e:'משום פרסומי ניסא.'},
+ {q:'לפי הגמרא, כמה שנים מלכה מלכות בית חשמונאי?',a:['103','40','70','210'],e:'מסכת עבודה זרה, דף ט.'},
+ {q:'באיזה צד של הפתח מניחים את נר חנוכה?',a:['משמאל','מימין','באמצע הפתח','מעל הפתח'],e:'כדי שהמזוזה מימין ונר חנוכה משמאל.'},
+ {q:'איזו מגילה מספרת את סיפור חנוכה ונקראת בכמה קהילות?',a:['מגילת אנטיוכוס','מגילת יהודית','מגילת אסתר','מגילת רות'],e:'נקראת גם מגילת בני חשמונאי.'},
+ {q:'איזה נביא ראה בחזון מנורה של זהב, בהפטרת שבת חנוכה?',a:['זכריה','ירמיהו','יחזקאל','עמוס'],e:'"ראיתי והנה מנורת זהב כולה".'},
+ {q:'"מסרת גיבורים ביד חלשים, ורבים ביד..."',a:['מעטים','קטנים','עניים','צדיקים'],e:'מתוך "על הניסים".'}
+],
+
+aeasy:[
+ {q:'מי צייר את "המונה ליזה"?',a:['לאונרדו דה וינצ\'י','מיכלאנג\'לו','רפאל','וינסנט ון גוך']},
+ {q:'באיזו שנה הוכרזה מדינת ישראל?',a:['1948','1947','1949','1956']},
+ {q:'מהו האוקיינוס הגדול בעולם?',a:['השקט','האטלנטי','ההודי','הקרח הצפוני']},
+ {q:'כמה שחקנים יש לכל קבוצת כדורגל על המגרש?',a:['11','10','9','12']},
+ {q:'מי היה ראש הממשלה הראשון של ישראל?',a:['דוד בן גוריון','משה שרת','לוי אשכול','גולדה מאיר']},
+ {q:'מהי הנקודה הנמוכה ביותר ביבשה על פני כדור הארץ?',a:['ים המלח','עמק המוות','הכנרת','אגם אסל']},
+ {q:'כמה שניות יש בשעה?',a:['3,600','360','6,000','60,000']},
+ {q:'מהו המינרל הקשה ביותר בטבע?',a:['יהלום','קוורץ','ברזל','גרניט']},
+ {q:'כמה פרקים יש בספר תהילים?',a:['150','120','100','176']},
+ {q:'מי היה הנשיא הראשון של ארצות הברית?',a:['ג\'ורג\' וושינגטון','אברהם לינקולן','תומאס ג\'פרסון','ג\'ון אדמס']},
+ {q:'מהו היונק הגדול ביותר בעולם?',a:['הלווייתן הכחול','הפיל האפריקאי','כריש הלווייתן','הג\'ירפה'],e:'כריש הלווייתן הוא דג, לא יונק.'},
+ {q:'מה בירת יפן?',a:['טוקיו','קיוטו','אוסקה','הירושימה']},
+ {q:'מהו ההר הגבוה בעולם?',a:['האוורסט','K2','קילימנג\'רו','מון בלאן']},
+ {q:'מה הנוסחה הכימית של מים?',a:['H2O','CO2','O2','NaCl']},
+ {q:'כמה משבצות יש בלוח שחמט?',a:['64','81','100','49']},
+ {q:'מהי המדינה הגדולה בעולם בשטחה?',a:['רוסיה','קנדה','סין','ארצות הברית']},
+ {q:'כמה מיתרים יש לגיטרה רגילה?',a:['6','4','5','8']},
+ {q:'באיזו עיר נמצא הקולוסיאום?',a:['רומא','אתונה','איסטנבול','מדריד']},
+ {q:'כמה צלעות יש למתומן?',a:['8','6','10','12']},
+ {q:'באיזו מדינה נמצא מגדל פיזה הנטוי?',a:['איטליה','צרפת','ספרד','יוון']},
+ {q:'כמה ימים יש בשנה מעוברת לועזית?',a:['366','365','364','367']},
+ {q:'מי כתב את "רומיאו ויוליה"?',a:['ויליאם שייקספיר','צ\'ארלס דיקנס','מולייר','יוהאן וולפגנג פון גתה']},
+ {q:'מהו כוכב הלכת הגדול ביותר במערכת השמש?',a:['צדק','שבתאי','נפטון','כדור הארץ']},
+ {q:'מי פיתח את תורת היחסות?',a:['אלברט איינשטיין','אייזק ניוטון','נילס בוהר','גלילאו גליליי']},
+ {q:'כמה רגליים יש לעכביש?',a:['8','6','10','4']},
+ {q:'איזה בעל חיים מכונה "ספינת המדבר"?',a:['גמל','סוס','פיל','חמור']},
+ {q:'מהו החומש הראשון בתורה?',a:['בראשית','שמות','ויקרא','דברים']},
+ {q:'איזה כוכב לכת מכונה "הכוכב האדום"?',a:['מאדים','נוגה','צדק','שבתאי']},
+ {q:'באיזו טמפרטורה רותחים מים בגובה פני הים?',a:['100 מעלות צלזיוס','50 מעלות צלזיוס','80 מעלות צלזיוס','150 מעלות צלזיוס']},
+ {q:'מה בירת צרפת?',a:['פריז','ליון','מרסיי','ניס']},
+ {q:'כמה פאות יש לקובייה?',a:['6','4','8','12']},
+ {q:'מי בנה את התיבה לפני המבול?',a:['נח','אברהם','משה','אדם הראשון']},
+ {q:'כמה שבטים היו בעם ישראל?',a:['12','10','7','13']},
+ {q:'מהו היונק המהיר ביותר ביבשה?',a:['הברדלס','האריה','הסוס','הצבי']},
+ {q:'באיזו עיר נמצא הכותל המערבי?',a:['ירושלים','חברון','צפת','טבריה']},
+ {q:'איזה עוף מסמל שלום?',a:['יונה','נשר','עורב','תוכי']},
+ {q:'מה צבעי דגל ישראל?',a:['כחול ולבן','אדום ולבן','ירוק ולבן','כחול וצהוב']}
+],
+amid:[
+ {q:'מה בירת אוסטרליה?',a:['קנברה','סידני','מלבורן','פרת']},
+ {q:'כמה עצמות יש בגוף של אדם בוגר?',a:['206','186','256','300']},
+ {q:'איזה יסוד כימי מסומן Fe?',a:['ברזל','פלואור','כסף','עופרת']},
+ {q:'מהי מהירות האור בקירוב?',a:['300,000 ק"מ בשנייה','30,000 ק"מ בשנייה','3,000,000 ק"מ בשנייה','1,000 ק"מ בשנייה']},
+ {q:'מהו הנהר הארוך ביותר באפריקה?',a:['הנילוס','הקונגו','הניז\'ר','הזמבזי']},
+ {q:'מהו הגז הנפוץ ביותר באטמוספרה?',a:['חנקן','חמצן','פחמן דו-חמצני','ארגון']},
+ {q:'באיזו מדינה נמצאת מאצ\'ו פיצ\'ו?',a:['פרו','מקסיקו','צ\'ילה','בוליביה']},
+ {q:'איזו שפה היא שפת האם של הכי הרבה אנשים בעולם?',a:['סינית מנדרינית','אנגלית','ספרדית','הינדי']},
+ {q:'מה בירת קנדה?',a:['אוטווה','טורונטו','ונקובר','מונטריאול']},
+ {q:'מהו כוכב הלכת הקרוב ביותר לשמש?',a:['כוכב חמה','נוגה','מאדים','כדור הארץ']},
+ {q:'מה בירת ברזיל?',a:['ברזיליה','ריו דה ז\'ניירו','סאו פאולו','סלבדור']},
+ {q:'איזה ים מפריד בין אירופה לאפריקה?',a:['הים התיכון','הים האדום','הים השחור','הים הבלטי']},
+ {q:'מהו העוף הגדול ביותר בעולם?',a:['יען','קונדור','אלבטרוס','פינגווין קיסרי']},
+ {q:'איזה איבר בגוף מייצר אינסולין?',a:['הלבלב','הכבד','הכליות','הטחול']},
+ {q:'מי הישראלי היחיד שזכה בפרס נובל לספרות?',a:['ש"י עגנון','עמוס עוז','חיים נחמן ביאליק','יהודה עמיחי'],e:'עגנון זכה בפרס בשנת 1966.'},
+ {q:'מהו המטבע של בריטניה?',a:['לירה שטרלינג','יורו','פרנק','דולר']},
+ {q:'מי גילה את הפניצילין?',a:['אלכסנדר פלמינג','לואי פסטר','מארי קירי','יונס סאלק']},
+ {q:'מהו הכוכב הקרוב ביותר לכדור הארץ?',a:['השמש','פרוקסימה קנטאורי','סיריוס','כוכב הצפון'],e:'השמש היא כוכב, והקרוב ביותר אלינו.'},
+ {q:'מי כתב את "הנסיך הקטן"?',a:['אנטואן דה סנט-אכזופרי','ויקטור הוגו','ז\'ול ורן','אלבר קאמי']},
+ {q:'מי הלחין את הסימפוניה התשיעית עם "האודה לשמחה"?',a:['בטהובן','מוצרט','באך','שוברט']},
+ {q:'באיזו שנה נחת אדם לראשונה על הירח?',a:['1969','1965','1972','1959']},
+ {q:'מי ביים את "רשימת שינדלר"?',a:['סטיבן ספילברג','מרטין סקורסזה','ג\'יימס קמרון','פרנסיס פורד קופולה']},
+ {q:'מי כתב את "מלחמה ושלום"?',a:['לב טולסטוי','פיודור דוסטויבסקי','אנטון צ\'כוב','אלכסנדר פושקין']},
+ {q:'איזה יסוד כימי מסומן Au?',a:['זהב','כסף','אלומיניום','ארגון']},
+ {q:'מהו סכום הזוויות במשולש?',a:['180 מעלות','90 מעלות','360 מעלות','270 מעלות']},
+ {q:'מי היה המלך הראשון של ישראל?',a:['שאול','דוד','שלמה','שמואל']},
+ {q:'על איזה הר ניתנה התורה?',a:['הר סיני','הר המוריה','הר נבו','הר הכרמל']},
+ {q:'מה בירת מצרים?',a:['קהיר','אלכסנדריה','לוקסור','גיזה']},
+ {q:'מהו האיבר הגדול ביותר בגוף האדם?',a:['העור','הכבד','הריאות','המוח']},
+ {q:'כמה שיניים יש בדרך כלל לאדם בוגר, כולל שיני בינה?',a:['32','28','30','36']},
+ {q:'מהו המספר הראשוני הקטן ביותר?',a:['2','1','3','0'],e:'המספר 1 אינו נחשב ראשוני.'},
+ {q:'איזו מדינה נתנה לארצות הברית את פסל החירות?',a:['צרפת','בריטניה','ספרד','הולנד']},
+ {q:'איזה נביא נבלע בבטן דג?',a:['יונה','אליהו','ירמיהו','עמוס']},
+ {q:'מהו החודש הראשון בחודשי השנה לפי התורה?',a:['ניסן','תשרי','אדר','אלול'],e:'"החודש הזה לכם ראש חודשים", נאמר על חודש ניסן.'},
+ {q:'מי חיבר את "משנה תורה"?',a:['הרמב"ם','רש"י','הרמב"ן','רבי יוסף קארו']},
+ {q:'מהי המדינה הקטנה בעולם?',a:['הוותיקן','מונקו','סן מרינו','ליכטנשטיין']},
+ {q:'מי היה הנשיא הראשון של מדינת ישראל?',a:['חיים ויצמן','יצחק בן צבי','זלמן שזר','דוד בן גוריון']},
+ {q:'מי היה ראש ממשלת בריטניה ברוב שנות מלחמת העולם השנייה?',a:['וינסטון צ\'רצ\'יל','נוויל צ\'מברליין','קלמנט אטלי','מרגרט תאצ\'ר']},
+ {q:'כמה שנים עבד יעקב אצל לבן בשביל רחל ולאה?',a:['14','7','20','12'],e:'שבע שנים על כל אחת. בסך הכל שהה אצל לבן 20 שנה.'},
+ {q:'מה בירת טורקיה?',a:['אנקרה','איסטנבול','איזמיר','אנטליה']},
+ {q:'מהו המטבע של יפן?',a:['ין','יואן','וון','רופי']},
+ {q:'איזה יסוד כימי הוא בעל המספר האטומי 1?',a:['מימן','הליום','חמצן','פחמן']},
+ {q:'מהו הערך של פאי בקירוב?',a:['3.14','2.71','1.61','3.41']},
+ {q:'איזה נביא משח את דוד למלך?',a:['שמואל','נתן','גד','אליהו']},
+ {q:'מהי השפה הרשמית בברזיל?',a:['פורטוגזית','ספרדית','ברזילאית','אנגלית']}
+],
+ahard:[
+ {q:'מי כתב את "מאה שנים של בדידות"?',a:['גבריאל גרסיה מרקס','חורחה לואיס בורחס','פבלו נרודה','מריו ורגס יוסה']},
+ {q:'מי כתב את מילות "התקווה"?',a:['נפתלי הרץ אימבר','חיים נחמן ביאליק','שאול טשרניחובסקי','בנימין זאב הרצל']},
+ {q:'כמה מדינות חברות באו"ם?',a:['193','150','205','180']},
+ {q:'באיזו שנה גורשו היהודים מספרד?',a:['1492','1348','1517','1391']},
+ {q:'מי חיבר את ה"שולחן ערוך"?',a:['רבי יוסף קארו','הרמ"א','הרמב"ם','רבי יעקב בן אשר'],e:'הרמ"א הוסיף עליו את ההגהות, ורבי יעקב בן אשר חיבר את הטורים.'},
+ {q:'כמה מסכתות יש בששת סדרי המשנה?',a:['63','60','72','48']},
+ {q:'מה בירת מונגוליה?',a:['אולן בטור','אסטנה','בישקק','טשקנט']},
+ {q:'כמה פסוקים יש בתורה לפי המסורה?',a:['5,845','6,666','4,800','7,120']},
+ {q:'באיזו מגילה לא מופיע שם ה\' כלל?',a:['אסתר','רות','איכה','קהלת']},
+ {q:'כמה כרומוזומים יש בתא רגיל בגוף האדם?',a:['46','23','48','44']},
+ {q:'באיזו שנה ניתנה הצהרת בלפור?',a:['1917','1897','1922','1948']},
+ {q:'מהי מהירות הקול באוויר, בקירוב?',a:['כ-340 מטר בשנייה','כ-34 מטר בשנייה','כ-3,400 מטר בשנייה','כ-34,000 מטר בשנייה']},
+ {q:'מי חיבר את ספר "הכוזרי"?',a:['רבי יהודה הלוי','רבי שלמה אבן גבירול','הרמב"ם','רבי אברהם אבן עזרא']},
+ {q:'באיזו עיר נמצא קבר הרמב"ם?',a:['טבריה','צפת','קהיר','חברון'],e:'לפי המסורת הובא מקהיר לקבורה בטבריה.'},
+ {q:'מהו האגם העמוק בעולם?',a:['בייקל','טנגניקה','ויקטוריה','סופיריור']},
+ {q:'מהו האפס המוחלט במעלות צלזיוס, בקירוב?',a:['מינוס 273','מינוס 100','אפס','מינוס 460']},
+ {q:'מהו היסוד הנפוץ ביותר ביקום?',a:['מימן','הליום','חמצן','פחמן']},
+ {q:'איזה כוכב לכת הוא החם ביותר במערכת השמש?',a:['נוגה','כוכב חמה','מאדים','צדק'],e:'כוכב חמה קרוב יותר לשמש, אבל האטמוספרה הסמיכה של נוגה לוכדת את החום.'},
+ {q:'מי חיבר את "מסילת ישרים"?',a:['הרמח"ל','רבי חיים מוולוז\'ין','רבי ישראל סלנטר','הגאון מווילנא']},
+ {q:'מי חיבר את ספר "חפץ חיים"?',a:['רבי ישראל מאיר הכהן מראדין','רבי חיים סולובייצ\'יק','רבי ישראל סלנטר','רבי אברהם ישעיהו קרליץ']},
+ {q:'מי הלחין את "ארבע העונות"?',a:['ויוואלדי','באך','הנדל','היידן']},
+ {q:'מה גובהו של הר האוורסט, בקירוב?',a:['כ-8,850 מטר','כ-6,960 מטר','כ-10,200 מטר','כ-5,900 מטר']},
+ {q:'מי חיבר את הפירוש "אור החיים" על התורה?',a:['רבי חיים בן עטר','רבי חיים ויטאל','רבי חיים מוולוז\'ין','רבי חיים קנייבסקי']},
+ {q:'באיזו עיר נדפס לראשונה התלמוד הבבלי השלם?',a:['ונציה','וילנה','אמסטרדם','פראג'],e:'בדפוס בומברג, בשנים 1520 עד 1523.'},
+ {q:'איזו עיר הייתה בירת האימפריה הביזנטית?',a:['קונסטנטינופול','רומא','אתונה','אלכסנדריה']},
+ {q:'מהו האוקיינוס הקטן ביותר?',a:['הקרח הצפוני','ההודי','הדרומי','האטלנטי']}
+]};
+
+const FACTS=[
+ 'לפי הגמרא, מצאו פך שמן אחד שהיה חתום בחותמו של כהן גדול. היה בו שמן ליום אחד בלבד, ונעשה בו נס ודלק שמונה ימים.',
+ 'בית שמאי אמרו להדליק בלילה הראשון שמונה נרות ולהוריד נר בכל לילה. בית הלל אמרו להתחיל באחד ולהוסיף, כי "מעלין בקודש ואין מורידין". וכך אנחנו נוהגים.',
+ 'על הסביבון בחוץ לארץ כתוב נ, ג, ה, ש: נס גדול היה שם. ובארץ ישראל: נס גדול היה פה!',
+ 'הפיוט "מעוז צור" מספר על כמה גאולות: מצרים, בבל, פורים וחנוכה. בראשי הבתים חתום השם מרדכי.',
+ 'אסור להשתמש לאור נרות החנוכה, אפילו כדי לקרוא. לכן מדליקים שמש: אם משתמשים באור, משתמשים בשלו.',
+ 'יש נוהגים לאכול מאכלי חלב בחנוכה, זכר ליהודית שהאכילה את שר צבא האויב גבינה, וכך הצילה את עירה.',
+ 'לפי המסורת, השם "מכבי" הוא ראשי תיבות של "מי כמוכה באלים ה\'".',
+ 'מצווה להניח את נר חנוכה בטפח הסמוך לפתח, משמאל. כך מי שנכנס מוקף מצוות: מזוזה מימין ונר חנוכה משמאל.',
+ 'בחנוכה קוראים בתורה את פרשת הנשיאים, על חנוכת המזבח במדבר. ביום השמיני קוראים "זאת חנוכת המזבח", ולכן הוא נקרא "זאת חנוכה".',
+ 'ראש חודש טבת חל תמיד בתוך חנוכה. כשהוא חל בשבת, מוציאים שלושה ספרי תורה!',
+ 'לפי הגמרא, גם מי שרק רואה נר חנוכה ולא הדליק בעצמו, מברך על הראייה.',
+ 'הלביבות והסופגניות מטוגנות בשמן, זכר לנס פך השמן.',
+ 'בחנוכה אומרים הלל שלם בכל שמונת הימים. בפסח, לעומת זאת, אומרים הלל שלם רק ביום הראשון.',
+ 'המכבים היו מעטים מול צבא גדול וחזק. ב"על הניסים" אומרים: "מסרת גיבורים ביד חלשים, ורבים ביד מעטים".',
+ 'לפי הגמרא, מצוות נר חנוכה היא "נר איש וביתו": נר אחד לכל בית. המהדרין מדליקים נר לכל אחד, ומהדרין מן המהדרין מוסיפים נר בכל לילה.'
+];
+
+
+/* ================= NAMES BANK (with nikud) ================= */
+const NAMES_BOYS=`אַבְרָהָם|אַבְרֵמִי
+יִצְחָק|אִיצִי
+יַעֲקֹב|יַנְקִי,קוּבִּי
+מֹשֶׁה|מוֹישִׁי
+אַהֲרֹן|
+יוֹסֵף|יוֹסִי,יוֹסְקֶה
+דָּוִד|דּוּדִי
+שְׁלֹמֹה|שְׁלוֹימִי
+שְׁמוּאֵל|שְׁמוּלִיק,שְׁמוּלִי
+יְהוּדָה|יוּדִי
+מְנַחֵם|מֶנְדִּי,מֶנְדְּל
+נַחְמָן|נַחְמִי
+חַיִּים|חַיְמִי
+אֱלִיעֶזֶר|לֵייזֶר,לֵייזִי
+מָרְדֳּכַי|מוֹטִי
+בִּנְיָמִין|בֶּנִי
+בֶּן צִיּוֹן|בֶּנְצִי
+יִשְׂרָאֵל|שְׂרוּלִיק,שְׂרוּלִי
+אֶפְרַיִם|אֶפִי
+מֵאִיר|מֵאִירִי
+אֱלִימֶלֶךְ|מֵיילֶך
+צְבִי|צְבִיקָה,הִירְשִׁי
+אֵלִיָּהוּ|אֵלִי
+יְהוֹשֻׁעַ|שׁוּקִי
+שִׁמְעוֹן|שִׁימִי
+יְשַׁעְיָהוּ|שַׁעְיָה
+אָשֵׁר|אַנְשֶׁל
+פִּנְחָס|פִּינִי
+אַרְיֵה|לֵייבִּי
+נַפְתָּלִי|תּוּלִי,הֶרְצִי`;
+const NAMES_GIRLS=`שָׂרָה|שָׂרָה'לֶה,שָׂרִי
+רִבְקָה|רִבְקִי,רִיבִי
+רָחֵל|רָחֵלִי,רוּחִי
+לֵאָה|לֵאָה'לֶה
+חַיָּה|חַיָּה'לֶה
+אֶסְתֵּר|אֶסְתִּי
+מִרְיָם|מִירִי
+חַנָּה|חַנִּי
+דְּבוֹרָה|דְּבוֹרִי
+יְהוּדִית|
+מַלְכָּה|מַלְכִּי
+גִּיטְל|גִּיטִי
+בַּתְיָה|
+נֶחָמָה|נֶחָמִי
+טוֹבָה|טוֹבִי
+בְּלוּמָה|בְּלוּמִי
+שִׁפְרָה|שִׁפְרִי
+יוֹכֶבֶד|יוֹכִי
+אֲבִיגַיִל|
+צִפּוֹרָה|צִיפִּי
+רוּת|רוּתִי
+הֲדַסָּה|דַּסִּי
+שׁוֹשַׁנָּה|שׁוֹשִׁי
+מִיכַל|מִיכְלִי
+פְרֵיידָא|פְרֵיידִי
+שֵׁיינְדְּל|שֵׁיינְדִּי
+דִּינָה|דִּינִי
+מְנוּחָה|מְנוּחִי
+פֵייגָא|פֵייגִי
+חַוָּה|`;
+const NIK=/[\u0591-\u05BD\u05BF\u05C1\u05C2\u05C4\u05C5\u05C7]/g;
+const plain=s=>s.replace(NIK,'');
+const norm=s=>plain(s).replace(/['׳"״\s]/g,'');
+const parseNames=(raw,g)=>raw.trim().split('\n').map(l=>{const [m,n]=l.split('|');
+  return {m:m.trim(),g,n:(n||'').split(',').map(x=>x.replace(/\(.*?\)/g,'').trim()).filter(Boolean)};});
+const NAMES=[...parseNames(NAMES_BOYS,'b'),...parseNames(NAMES_GIRLS,'g')]
+  .sort((a,b)=>plain(a.m).localeCompare(plain(b.m),'he'));
+
+/* ================= CONSTANTS ================= */
+const PAL8=['#ff3d8b','#ffcf3a','#25d0ef','#7ed957','#ff8a1f','#a66bff','#ff6060','#3dffc5'];
+const LETTERS=['א','ב','ג','ד'],LETCOL=['#e0236f','#6a2fd6','#0a9cbd','#2a9e45'];
+const LVNAME={small:'רמה: קטנים',mid:'רמה: בינוניים',big:'רמה: גדולים (קשה)',aeasy:'רמה: קלה',amid:'רמה: בינונית',ahard:'רמה: קשה'};
+const ALV=[['aeasy','קלה'],['amid','בינונית'],['ahard','קשה']];
+const TIME=20000,TAU=Math.PI*2;
+const levelOf=age=>age<=6?'small':age<=9?'mid':'big';
+const rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.random()*a.length|0];
+
+/* ================= STATE ================= */
+const MODES={
+  kids:{title:'גלגל החידות של חנוכה 🕎',count:3,draft:[],players:[],scores:{},answered:0,lastKid:-1,ready:false},
+  adults:{title:'גלגל הטריוויה למבוגרים 🧠',count:2,draft:[],players:[],scores:{},answered:0,lastKid:-1,ready:false}};
+let mode='kids';const M=()=>MODES[mode];
+let segs=[],current=-1,rot=0,spinning=false,spin={},qNow=null,answered=true,timer={active:false};
+const order={},pos={};let factOrder=[],factPos=0;
+const $=id=>document.getElementById(id);
+
+function load(){try{const s=JSON.parse(localStorage.getItem('chanukahWheel1')||'{}');
+  ['kids','adults'].forEach(m=>{if(s[m]){MODES[m].draft=s[m].draft||[];MODES[m].scores=s[m].scores||{};MODES[m].count=s[m].count||MODES[m].count;}});}catch(e){}}
+function save(){try{const o={};['kids','adults'].forEach(m=>o[m]={draft:MODES[m].draft,scores:MODES[m].scores,count:MODES[m].count});localStorage.setItem('chanukahWheel1',JSON.stringify(o));}catch(e){}}
+function sc(name){const s=M().scores;return s[name]||(s[name]={p:0,c:0,w:0});}
+const say=p=>p.pron||p.name;
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('active',s.id===id));window.scrollTo(0,0);}
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];}return a;}
+function toast(t){const el=$('toast');el.textContent=t;el.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>el.style.display='none',2200);}
+
+/* ================= SUKKAH DECOR ================= */
+const DECOR_PAL={kids:['#2f6fd6','#ffffff','#e8c45a','#5aa8ff','#c9d8f5'],adults:['#d9a93a','#3a6ea5','#f3e3b5','#7aa6d9']};
+let decorW=0;
+function makeStars(){const sky=$('sky');
+  const mk=(n,cls)=>{const el=document.createElement('div');el.className='stars '+cls;const a=[];
+    for(let i=0;i<n;i++)a.push(`${rnd(0,100).toFixed(2)}vw ${rnd(0,100).toFixed(2)}vh 0 ${Math.random()<.12?1:0}px rgba(255,252,235,${rnd(.35,1).toFixed(2)})`);
+    el.style.boxShadow=a.join(',');sky.append(el);};
+  mk(120,'a');mk(36,'t');}
+function makeMenorah(){
+  const cx=200,top=92,d=22;let s=`<defs><linearGradient id="mg" x1="0" x2="1"><stop offset="0" stop-color="#8a6416"/><stop offset=".5" stop-color="#ffe7a0"/><stop offset="1" stop-color="#8a6416"/></linearGradient>
+    <radialGradient id="fg"><stop offset="0" stop-color="#fff6c8"/><stop offset=".5" stop-color="#ffc847"/><stop offset="1" stop-color="#ff8a1f" stop-opacity="0"/></radialGradient></defs>`;
+  for(let k=1;k<=4;k++)s+=`<path d="M${cx-k*d} ${top} A${k*d} ${k*d*1.05} 0 0 0 ${cx+k*d} ${top}" fill="none" stroke="url(#mg)" stroke-width="7" stroke-linecap="round"/>`;
+  s+=`<rect x="${cx-4}" y="${top-24}" width="8" height="${206-top+24}" rx="3" fill="url(#mg)"/><path d="M${cx-46} 236 q46 -40 92 0z" fill="url(#mg)"/><rect x="${cx-60}" y="234" width="120" height="10" rx="5" fill="url(#mg)"/>`;
+  const fl=(x,y,dl)=>`<circle cx="${x}" cy="${y-6}" r="16" fill="url(#fg)" opacity=".75"/><rect x="${x-5}" y="${y}" width="10" height="9" rx="2" fill="#f3e3b5"/><path class="flame" style="animation-delay:${dl}s" d="M${x} ${y-17}q7 9 0 16q-7 -7 0 -16z" fill="#ffd36b"/>`;
+  for(let k=1;k<=4;k++){s+=fl(cx-k*d,top-9,-(k*.37).toFixed(2));s+=fl(cx+k*d,top-9,-(k*.53).toFixed(2));}
+  s+=fl(cx,top-33,-.2);
+  $('menorah').innerHTML=s;}
+function ornament(kind,x,y){
+  if(kind==='dreidel')return `<rect x="${x-2.5}" y="${y}" width="5" height="8" rx="2" fill="#e8c45a"/><path d="M${x-11} ${y+7}h22v15l-11 13l-11-13z" fill="#2f6fd6" stroke="#cfe0ff" stroke-width="1.5" stroke-linejoin="round"/><path d="M${x-11} ${y+7}h6v15l6 13l-12-13z" fill="#fff" opacity=".18"/><text x="${x}" y="${y+21}" text-anchor="middle" font-family="Suez One,Rubik,sans-serif" font-size="13" fill="#fff">נ</text>`;
+  if(kind==='jug')return `<rect x="${x-4}" y="${y}" width="8" height="7" rx="2" fill="#b98c1c"/><path d="M${x+8} ${y+11}q10 3 3 15" fill="none" stroke="#b98c1c" stroke-width="2.5"/><ellipse cx="${x}" cy="${y+19}" rx="10.5" ry="12.5" fill="#e3b93e" stroke="#8a6a10" stroke-width="1.2"/><circle cx="${x-4}" cy="${y+14}" r="3" fill="#fff" opacity=".4"/>`;
+  if(kind==='donut'){let s=`<ellipse cx="${x}" cy="${y+12}" rx="13" ry="10.5" fill="#c98a3e" stroke="#8a5a20" stroke-width="1"/><ellipse cx="${x}" cy="${y+9}" rx="10" ry="5" fill="#f6e9d2" opacity=".85"/><circle cx="${x}" cy="${y+7}" r="3.6" fill="#c8243a"/>`;
+    return s;}
+  const c=y+14,r=12,p=k=>[0,1,2].map(i=>{const a=-Math.PI/2+k+i*TAU/3;return `${(x+Math.cos(a)*r).toFixed(1)},${(c+Math.sin(a)*r).toFixed(1)}`;}).join(' ');
+  return `<polygon points="${p(0)}" fill="rgba(120,170,255,.3)" stroke="#dbe8ff" stroke-width="2.2" stroke-linejoin="round"/><polygon points="${p(Math.PI)}" fill="rgba(120,170,255,.3)" stroke="#dbe8ff" stroke-width="2.2" stroke-linejoin="round"/>`;}
+function drawDecor(force){
+  const W=document.documentElement.clientWidth||innerWidth;if(!force&&W===decorW)return;decorW=W;
+  const svg=$('decor'),mob=W<560,H=150,pal=DECOR_PAL[mode];
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.setAttribute('width',W);svg.setAttribute('height',H);
+  let s=`<defs><filter id="glow" x="-2" y="-2" width="5" height="5"><feGaussianBlur stdDeviation="3"/></filter></defs>`;
+  // bunting
+  s+=`<path d="M-5 5H${W+5}" stroke="#cfd9ee" stroke-width="2"/>`;
+  const fw=mob?20:24;for(let x=0,i=0;x<W;x+=fw+4,i++)s+=`<polygon points="${x},5 ${x+fw},5 ${x+fw/2},${rnd(26,32).toFixed(0)}" fill="${pal[i%pal.length]}" opacity=".92"/>`;
+  // string lights
+  const swags=mob?2:3,sag=mob?16:24,step=14;
+  for(let k=0;k<swags;k++){const xa=W*k/swags,xb=W*(k+1)/swags,n=Math.max(4,Math.floor((xb-xa)/step));let path='';
+    for(let i=0;i<=n;i++){const u=i/n,x=xa+u*(xb-xa),y=38+sag*Math.sin(Math.PI*u);path+=(i?'L':'M')+x.toFixed(1)+' '+y.toFixed(1);}
+    s+=`<path d="${path}" fill="none" stroke="#3a4a70" stroke-width="1.6"/>`;
+    for(let i=1;i<n;i+=2){const u=i/n,x=xa+u*(xb-xa),y=40+sag*Math.sin(Math.PI*u),c=['#ffd36b','#ffffff','#7fb2ff'][(i+k)%3];
+      s+=`<circle cx="${x.toFixed(1)}" cy="${(y+3).toFixed(1)}" r="6" fill="${c}" opacity=".55" filter="url(#glow)"/><circle cx="${x.toFixed(1)}" cy="${(y+3).toFixed(1)}" r="3.2" fill="${c}"/>`;}}
+  const spots=mob?[.2,.8]:[.1,.24,.76,.9],kinds=['dreidel','jug','donut','star'];
+  spots.forEach((f,i)=>{const x=Math.round(W*f),top=36,L=mob?rnd(8,18):rnd(26,58),y=top+L;
+    s+=`<g class="orn" style="transform-origin:${x}px ${top}px;animation-delay:${(-rnd(0,4)).toFixed(2)}s;animation-duration:${rnd(3.6,5.4).toFixed(2)}s"><line x1="${x}" y1="${top}" x2="${x}" y2="${y}" stroke="#cfd9ee" stroke-width="1.2"/>${ornament(kinds[(i+(mob?1:0))%4],x,y)}</g>`;});
+  svg.innerHTML=s;}
+let decorT=null;addEventListener('resize',()=>{clearTimeout(decorT);decorT=setTimeout(()=>drawDecor(false),150);});
+
+/* ================= AUDIO ENGINE ================= */
+let ac=null,master,musicBus,sfxBus,noiseBuf,revIn,musicOn=true,musicStarted=false,nextT=0,stepN=0,loopN=0,duckLvl=null,duckTimer=null;
+try{musicOn=localStorage.getItem('chanukahMusic')!=='off';}catch(e){}
+function makeIR(sec,decay){const r=ac.sampleRate,len=r*sec|0,b=ac.createBuffer(2,len,r);
+  for(let c=0;c<2;c++){const d=b.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,decay);}return b;}
+function audio(){try{
+  if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();
+    master=ac.createGain();master.gain.value=.9;const comp=ac.createDynamicsCompressor();comp.threshold.value=-16;comp.ratio.value=3;master.connect(comp).connect(ac.destination);
+    const conv=ac.createConvolver();conv.buffer=makeIR(2.4,3.2);revIn=ac.createGain();const wet=ac.createGain();wet.gain.value=.38;revIn.connect(conv).connect(wet).connect(master);
+    musicBus=ac.createGain();musicBus.gain.value=0;musicBus.connect(master);const ms=ac.createGain();ms.gain.value=.2;musicBus.connect(ms).connect(revIn);
+    sfxBus=ac.createGain();sfxBus.connect(master);const ss=ac.createGain();ss.gain.value=.28;sfxBus.connect(ss).connect(revIn);
+    const len=ac.sampleRate*1.5;noiseBuf=ac.createBuffer(1,len,ac.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;
+    applyMusic();}
+  if(ac.state==='suspended')ac.resume();}catch(e){}}
+const mtof=m=>440*Math.pow(2,(m-69)/12);
+function toBus(node,pan,bus){bus=bus||musicBus;if(pan&&ac.createStereoPanner){const p=ac.createStereoPanner();p.pan.value=pan;node.connect(p).connect(bus);}else node.connect(bus);}
+function voice(f,t,dur,type,vol,dest,cut,vib){const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);
+  if(vib){const l=ac.createOscillator(),lg=ac.createGain();l.frequency.value=5.5;lg.gain.value=f*.012;l.connect(lg).connect(o.frequency);l.start(t+.08);l.stop(t+dur+.05);}
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.015);g.gain.setValueAtTime(vol,t+dur*.6);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  if(cut){const fl=ac.createBiquadFilter();fl.type='lowpass';fl.frequency.value=cut;o.connect(fl).connect(g);}else o.connect(g);
+  g.connect(dest||sfxBus);o.start(t);o.stop(t+dur+.05);}
+function noise(t,dur,vol,type,freq,dest){const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noiseBuf;
+  f.type=type;f.frequency.value=freq;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);s.connect(f).connect(g).connect(dest||sfxBus);s.start(t);s.stop(t+dur+.05);}
+function tone(f,d,type='triangle',v=.08,when=0){if(!ac)return;voice(f,ac.currentTime+when,d,type,v,sfxBus);}
+
+/* --- band instruments (keyboard-band style, like a simcha band) --- */
+function kick(t,v,dest){const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.setValueAtTime(140,t);o.frequency.exponentialRampToValueAtTime(46,t+.11);
+  g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+.28);o.connect(g).connect(dest||musicBus);o.start(t);o.stop(t+.3);}
+function snare(t,v){noise(t,.17,v,'bandpass',1900,musicBus);noise(t,.08,v*.6,'highpass',5200,musicBus);voice(190,t,.07,'triangle',v*.55,musicBus);}
+function hat(t,v,open){noise(t,open?.13:.035,v,'highpass',8600,musicBus);}
+function bassN(t,m,d,vel){const f=mtof(m),g=ac.createGain(),fl=ac.createBiquadFilter();fl.type='lowpass';fl.frequency.setValueAtTime(950,t);fl.frequency.exponentialRampToValueAtTime(240,t+.2);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vel,t+.005);g.gain.setValueAtTime(vel*.8,t+d*.5);g.gain.exponentialRampToValueAtTime(.001,t+d);
+  [['sawtooth',.45],['sine',1]].forEach(([ty,k])=>{const o=ac.createOscillator(),og=ac.createGain();o.type=ty;o.frequency.value=f;og.gain.value=k;o.connect(og).connect(fl);o.start(t);o.stop(t+d+.05);});
+  fl.connect(g).connect(musicBus);}
+function stab(t,ns,vel){const g=ac.createGain(),fl=ac.createBiquadFilter();fl.type='lowpass';fl.frequency.setValueAtTime(3000,t);fl.frequency.exponentialRampToValueAtTime(850,t+.12);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vel,t+.004);g.gain.exponentialRampToValueAtTime(.001,t+.17);fl.connect(g);toBus(g,.25);
+  ns.forEach(n=>[-6,6].forEach(c=>{const o=ac.createOscillator();o.type='sawtooth';o.frequency.value=mtof(n);o.detune.value=c;o.connect(fl);o.start(t);o.stop(t+.19);}));}
+function horn(t,m,d,vel,pan){const f=mtof(m),g=ac.createGain(),fl=ac.createBiquadFilter(),dd=Math.max(.09,d*.9);fl.type='lowpass';fl.Q.value=1.1;
+  fl.frequency.setValueAtTime(700,t);fl.frequency.exponentialRampToValueAtTime(3600,t+.04);fl.frequency.exponentialRampToValueAtTime(1900,t+.25);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vel,t+.014);g.gain.setValueAtTime(vel*.85,t+dd*.65);g.gain.linearRampToValueAtTime(0,t+dd);
+  [[-9,'sawtooth',1,1],[9,'sawtooth',1,1],[0,'square',.45,.5]].forEach(([c,ty,k,mul])=>{const o=ac.createOscillator(),og=ac.createGain();o.type=ty;o.frequency.value=f*mul;o.detune.value=c;og.gain.value=k;
+    if(d>.35){const l=ac.createOscillator(),lg=ac.createGain();l.frequency.value=5.6;lg.gain.setValueAtTime(0,t);lg.gain.linearRampToValueAtTime(f*mul*.007,t+.3);l.connect(lg).connect(o.frequency);l.start(t);l.stop(t+dd+.05);}
+    o.connect(og).connect(fl);o.start(t);o.stop(t+dd+.05);});
+  fl.connect(g);toBus(g,pan||0);}
+
+/* --- Maoz Tzur, the traditional (public domain) Ashkenazi melody, in C major --- */
+const BPM=118,STEP=60/BPM/2;
+const CH={C:[60,64,67],F:[60,65,69],G:[59,62,67],Am:[60,64,69],Dm:[62,65,69]};
+const RT={C:36,F:41,G:43,Am:45,Dm:38};
+const MZ=[[72,2],[67,2],[72,2],[77,2], [76,2],[74,2],[72,3],[79,1], [79,2],[81,2],[74,1],[76,1],[77,2], [76,2],[74,2],[72,4]];
+const SEC={
+ A:{prog:['C','F','C','G','Am','Dm','G','C','C','F','C','G','Am','Dm','G','C'],tune:[...MZ,...MZ]}};
+Object.values(SEC).forEach(x=>{x.ev={};let s=0;x.tune.forEach(([m,l])=>{if(m)x.ev[s]={m,l};s+=l;});});
+const FORM=['A','A'],LOOP=FORM.length*64;
+function playStep(s,t,loop){const si=Math.floor(s/64),sec=SEC[FORM[si]],w=s%64,bar=w>>3,b=w&7,pass=si%2,
+  cn=sec.prog[bar*2+(b>=4?1:0)],ch=CH[cn],root=RT[cn],hu=()=>(Math.random()-.5)*.008,fill=bar===7&&si===FORM.length-1&&b>=4;
+  if(b%2===0)kick(t,.55);
+  if(fill){snare(t,.17);snare(t+STEP/2,.13);}
+  else if(b===2||b===6)snare(t,.2);
+  hat(t,b%2?.055:.025,b%2===1&&pass===1);
+  if(b%2===0)bassN(t,(b===0||b===4)?root:root+7,STEP*1.7,.36);
+  else if(b===7&&!fill)bassN(t,root+12,STEP*.8,.2);
+  if(b%2===1)stab(t+hu(),ch,.045);
+  const e=sec.ev[w];if(e){const d=e.l*STEP,vel=.1*(b===0?1.1:b%2?.92:1);
+    horn(t+hu(),e.m,d,vel,-.06);
+    if(pass===1)voice(mtof(e.m+12),t+hu(),d*.9,'square',.022,musicBus,2800);
+    else if(loop>0)voice(mtof(e.m-12),t+hu(),d*.9,'triangle',.05,musicBus,1800);}}
+function scheduler(){if(!ac||!musicStarted)return;const ahead=document.hidden?1.4:.25;
+  if(nextT<ac.currentTime-.05)nextT=ac.currentTime+.06;
+  while(nextT<ac.currentTime+ahead){playStep(stepN,nextT,loopN);nextT+=STEP;if(++stepN>=LOOP){stepN=0;loopN++;}}}
+setInterval(scheduler,50);
+function startMusic(){audio();if(!ac||musicStarted)return;musicStarted=true;nextT=ac.currentTime+.1;stepN=0;loopN=0;applyMusic();}
+function applyMusic(){const lvl=musicOn?(duckLvl!=null?duckLvl:.55):0,ext=Math.min(1,lvl*1.8);
+  if(ac){musicBus.gain.cancelScheduledValues(ac.currentTime);musicBus.gain.setTargetAtTime(extMode?0:lvl,ac.currentTime,.1);}
+  if(audioEl)audioEl.volume=extMode==='audio'?ext:0;
+  if(yt&&ytReady)try{yt.setVolume(extMode==='yt'?Math.round(ext*100):0);}catch(e){}}
+function duck(level,ms){duckLvl=level;applyMusic();clearTimeout(duckTimer);if(ms)duckTimer=setTimeout(unduck,ms);}
+function unduck(){duckLvl=null;applyMusic();}
+function toggleMusic(){audio();musicOn=!musicOn;try{localStorage.setItem('chanukahMusic',musicOn?'on':'off');}catch(e){}
+  if(musicOn)startMusic();applyMusic();$('musicBtn').textContent=musicOn?'🎵':'🔇';}
+$('musicBtn').onclick=toggleMusic;
+
+/* --- your own music: file from device, YouTube link, or direct audio link --- */
+let extMode=null,audioEl=null,yt=null,ytReady=false,ytCur=null;
+function stopExt(){if(audioEl){audioEl.pause();if(audioEl.src.startsWith('blob:'))URL.revokeObjectURL(audioEl.src);audioEl=null;}
+  if(yt&&ytReady)try{yt.stopVideo();}catch(e){}
+  $('ytMini').hidden=true;extMode=null;$('revertBtn').hidden=true;$('musBack').hidden=true;applyMusic();}
+function extStarted(kind,label){extMode=kind;musicOn=true;$('musicBtn').textContent='🎵';$('revertBtn').hidden=false;$('musBack').hidden=false;applyMusic();if(label)toast(label);}
+function playAudioSrc(src,label,onFail){audio();startMusic();stopExt();
+  audioEl=new Audio(src);audioEl.loop=true;const el=audioEl;let failed=false;
+  const fail=()=>{if(failed||audioEl!==el)return;failed=true;stopExt();onFail();};
+  el.onerror=fail;extStarted('audio');el.play().then(()=>{if(audioEl===el)toast(label);}).catch(fail);}
+function ytParse(u){try{const x=new URL(u),h=x.hostname.replace(/^(www|m|music)\./,'');let id=null;const list=x.searchParams.get('list');
+  if(h==='youtu.be')id=x.pathname.slice(1).split('/')[0];
+  else if(h==='youtube.com'||h==='youtube-nocookie.com'){if(x.pathname==='/watch')id=x.searchParams.get('v');
+    else{const m=x.pathname.match(/^\/(shorts|embed|live|v)\/([\w-]{6,})/);if(m)id=m[2];}}
+  else return null;
+  if(id&&!/^[\w-]{6,}$/.test(id))id=null;
+  return (id||list)?{id,list:id?null:list,listWith:list}:null;}catch(e){return null;}}
+function loadYT(cb){if(window.YT&&YT.Player){cb();return;}loadYT.q=loadYT.q||[];loadYT.q.push(cb);if(loadYT.q.length>1)return;
+  window.onYouTubeIframeAPIReady=()=>{const q=loadYT.q;loadYT.q=[];q.forEach(f=>f());};
+  const sc=document.createElement('script');sc.src='https://www.youtube.com/iframe_api';
+  sc.onerror=()=>{loadYT.q=[];sc.remove();toast('לא הצלחתי להתחבר ליוטיוב. בדקו שיש אינטרנט');};document.head.append(sc);}
+function playYT(p){audio();startMusic();stopExt();ytCur=p;toast('🎶 טוען מיוטיוב...');
+  loadYT(()=>{if(ytCur!==p)return;$('ytMini').hidden=false;extStarted('yt');
+    if(yt&&ytReady){try{if(p.list){yt.loadPlaylist({list:p.list,listType:'playlist'});yt.setLoop(true);}else yt.loadVideoById(p.id);}catch(e){}applyMusic();return;}
+    if(yt)return;
+    const vars={autoplay:1,playsinline:1,rel:0,controls:1};
+    if(p.list){vars.listType='playlist';vars.list=p.list;vars.loop=1;}
+    yt=new YT.Player('ytFrame',{width:'100%',height:'100%',videoId:p.id||undefined,playerVars:vars,events:{
+      onReady:e=>{ytReady=true;applyMusic();if(ytCur&&ytCur!==p){const c=ytCur;ytCur=null;playYT(c);return;}if(extMode==='yt')e.target.playVideo();else e.target.stopVideo();},
+      onError:e=>{toast(e.data===101||e.data===150||e.data===153?'בעל הסרטון לא מאפשר לנגן אותו מחוץ ליוטיוב. נסו סרטון אחר':'לא הצלחתי לנגן את הקישור הזה');},
+      onStateChange:e=>{if(e.data===0&&extMode==='yt'&&ytCur&&!ytCur.list){e.target.seekTo(0);e.target.playVideo();}}}});});}
+function playUrl(raw){let u=raw.trim();$('musErr').textContent='';
+  if(!u){$('musErr').textContent='צריך להדביק קישור';return;}
+  if(!/^https?:\/\//i.test(u))u='https://'+u;
+  try{new URL(u);}catch(e){$('musErr').textContent='זה לא נראה כמו קישור תקין';return;}
+  try{localStorage.setItem('chanukahMusicUrl',raw.trim());}catch(e){}
+  const p=ytParse(u);
+  if(p){closeMusic();playYT(p);return;}
+  if(/spotify\.com|music\.apple\.com|deezer\.com|soundcloud\.com/i.test(u)){$('musErr').textContent='קישורים מהאתר הזה לא נתמכים. אפשר קישור ליוטיוב, או קישור ישיר לקובץ שמע (mp3).';return;}
+  $('musErr').textContent='מנסה לנגן...';
+  playAudioSrc(u,'🎶 מתנגן מהקישור',()=>{$('musErr').textContent='לא הצלחתי לנגן את הקישור. אפשר קישור ליוטיוב, או קישור ישיר לקובץ שמע שמסתיים למשל ב-mp3.';openMusic(true);});
+  if(audioEl)audioEl.addEventListener('playing',()=>{$('musErr').textContent='';closeMusic();},{once:true});}
+function openMusic(keep){let last='';try{last=localStorage.getItem('chanukahMusicUrl')||'';}catch(e){}
+  if(!keep){$('musErr').textContent='';$('musUrl').value=last;}
+  $('musBack').hidden=!extMode;$('musicOverlay').classList.add('show');
+  setTimeout(()=>{if(matchMedia('(pointer:fine)').matches)$('musUrl').focus();else $('musClose').focus();},60);}
+function closeMusic(){$('musicOverlay').classList.remove('show');}
+$('fileBtn').onclick=()=>openMusic();
+$('musClose').onclick=closeMusic;
+$('musicOverlay').onclick=e=>{if(e.target.id==='musicOverlay')closeMusic();};
+addEventListener('keydown',e=>{if(e.key==='Escape'&&$('musicOverlay').classList.contains('show'))closeMusic();});
+$('musGo').onclick=()=>playUrl($('musUrl').value);
+$('musUrl').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();playUrl($('musUrl').value);}});
+$('musFile').onclick=()=>$('fileInput').click();
+$('fileInput').onchange=e=>{const f=e.target.files[0];if(!f)return;closeMusic();
+  playAudioSrc(URL.createObjectURL(f),'🎶 מתנגן: '+f.name,()=>toast('לא הצלחתי לנגן את הקובץ'));e.target.value='';};
+const backToOurs=()=>{ytCur=null;stopExt();closeMusic();toast('חזרה לניגון המקורי');};
+$('revertBtn').onclick=backToOurs;$('musBack').onclick=backToOurs;$('ytClose').onclick=backToOurs;
+
+/* --- sound effects --- */
+function brass(f,t,d,v){const g=ac.createGain(),fl=ac.createBiquadFilter();fl.type='lowpass';fl.Q.value=1.4;
+  fl.frequency.setValueAtTime(380,t);fl.frequency.exponentialRampToValueAtTime(3200,t+.06);fl.frequency.exponentialRampToValueAtTime(1500,t+.3);
+  [-7,7].forEach(c=>{const o=ac.createOscillator();o.type='sawtooth';o.frequency.value=f;o.detune.value=c;o.connect(fl);o.start(t);o.stop(t+d+.1);});
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.03);g.gain.setValueAtTime(v,t+Math.max(.04,d-.08));g.gain.exponentialRampToValueAtTime(.0001,t+d);
+  fl.connect(g).connect(sfxBus);}
+function bell(f,t,v,d=1.4){[[1,1],[2.76,.4],[5.4,.18]].forEach(([k,a],i)=>{const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=f*k;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v*a,t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+d/(1+i));o.connect(g).connect(sfxBus);o.start(t);o.stop(t+d+.05);});}
+function click(){if(!ac)return;const t=ac.currentTime;noise(t,.025,.28,'bandpass',2600);voice(1800,t,.025,'sine',.05,sfxBus);}
+function woodblock(f,v){if(!ac)return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*.8,t+.08);
+  g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+.13);o.connect(g).connect(sfxBus);o.start(t);o.stop(t+.15);noise(t,.02,v*.5,'bandpass',f*2);}
+function cannon(vol=1,when=0){if(!ac)return;const t=ac.currentTime+when;
+  const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(32,t+.6);
+  g.gain.setValueAtTime(.9*vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+.9);o.connect(g).connect(sfxBus);o.start(t);o.stop(t+1);
+  noise(t,.9,.8*vol,'lowpass',500);noise(t,.25,.4*vol,'bandpass',2500);for(let i=0;i<10;i++)noise(t+.15+Math.random()*.5,.03,.25*vol,'highpass',5000);}
+function boom(){if(!ac)return;const t=ac.currentTime;noise(t,.6,.45,'lowpass',700+Math.random()*700);voice(90,t,.4,'sine',.4,sfxBus);for(let i=0;i<14;i++)noise(t+.2+Math.random()*.8,.025,.18,'highpass',6000);}
+function fanfare(){if(!ac)return;const t=ac.currentTime+.02;[67,72,76,79].forEach((m,i)=>brass(mtof(m),t+i*.09,i===3?.55:.15,.13));}
+function victory(){if(!ac)return;const t=ac.currentTime+.05;
+  [[67,0,.12],[67,.14,.12],[67,.28,.12],[72,.42,.42],[76,.9,.16],[79,1.08,.75]].forEach(([m,dt,d])=>{brass(mtof(m),t+dt,d+.1,.15);brass(mtof(m-12),t+dt,d+.1,.07);});
+  for(let i=0;i<10;i++)kick(t+1.35+i*.05,.12+i*.02,sfxBus);
+  [48,60,64,67,72].forEach(m=>brass(mtof(m),t+1.9,1.5,.065));noise(t+1.9,1.5,.2,'highpass',5500);
+  [72,76,79,84,88].forEach((m,i)=>bell(mtof(m),t+3+i*.11,.11));}
+function gameOverSound(){if(!ac)return;duck(.1,2600);const t=ac.currentTime+.05;noise(t,.35,.5,'lowpass',400);
+  [[392,.1,.35],[370,.5,.35],[349,.9,.35],[330,1.3,1.1]].forEach(([f,dt,d],i)=>{const o=ac.createOscillator(),g=ac.createGain(),fl=ac.createBiquadFilter();o.type='sawtooth';o.frequency.setValueAtTime(f,t+dt);
+    if(i===3){const l=ac.createOscillator(),lg=ac.createGain();l.frequency.value=6;lg.gain.value=9;l.connect(lg).connect(o.frequency);l.start(t+dt);l.stop(t+dt+d);o.frequency.linearRampToValueAtTime(f*.88,t+dt+d);}
+    fl.type='lowpass';fl.frequency.value=1100;g.gain.setValueAtTime(0,t+dt);g.gain.linearRampToValueAtTime(.22,t+dt+.03);g.gain.setValueAtTime(.22,t+dt+d*.7);g.gain.exponentialRampToValueAtTime(.0001,t+dt+d);
+    o.connect(fl).connect(g).connect(sfxBus);o.start(t+dt);o.stop(t+dt+d+.05);});}
+
+/* ================= SPEECH (names & announcements only) ================= */
+function heVoice(){try{return speechSynthesis.getVoices().find(v=>v.lang&&v.lang.toLowerCase().startsWith('he'));}catch(e){return null;}}
+function speak(text,rate=.9){try{const ss=window.speechSynthesis;if(!ss)return;ss.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='he-IL';u.rate=rate;const v=heVoice();if(v)u.voice=v;
+  u.onstart=()=>duck(.12);u.onend=unduck;u.onerror=unduck;setTimeout(()=>ss.speak(u),60);}catch(e){}}
+function stopSpeech(){try{speechSynthesis.cancel();}catch(e){}unduck();}
+
+/* ================= MODE / TABS ================= */
+function setMode(m){abortRound();mode=m;document.body.classList.toggle('adults',m==='adults');
+  $('tabKids').classList.toggle('on',m==='kids');$('tabAdults').classList.toggle('on',m==='adults');
+  $('title').textContent=M().title;document.title=M().title;drawDecor(true);
+  if(M().ready){buildSegs();renderScore();show('game');}else{renderSetup();show('setup');}}
+function abortRound(){timer.active=false;answered=true;spinning=false;$('spinBtn').disabled=false;
+  ['turnOverlay','factOverlay','endOverlay','namesOverlay','musicOverlay'].forEach(id=>$(id).classList.remove('show'));stopSpeech();}
+$('tabKids').onclick=()=>setMode('kids');
+$('tabAdults').onclick=()=>setMode('adults');
+$('tabEnd').onclick=()=>{if(!M().ready){toast('עוד לא התחיל משחק');return;}$('endOverlay').classList.add('show');};
+$('endNo').onclick=()=>$('endOverlay').classList.remove('show');
+$('endYes').onclick=()=>{abortRound();showFinal();};
+
+/* ================= SETUP ================= */
+function readDraft(){const d=M().draft;for(let i=0;i<M().count;i++){const r=$('row'+i);if(!r)continue;const on=r.querySelector('.seg button.on');
+  d[i]={name:r.querySelector('.nm').value.trim(),pron:r.querySelector('.pr').value.trim(),age:r.querySelector('.ag')?r.querySelector('.ag').value.trim():(d[i]&&d[i].age)||'',
+        lvl:on?on.dataset.l:(d[i]&&d[i].lvl)||'amid'};}}
+function renderSetup(){
+  const kids=mode==='kids';$('setupTitle').textContent=kids?'מי משחק בחידון חנוכה?':'מי משחק בטריוויה?';
+  $('setupNote').textContent=kids
+    ?'אפשר להקליד שם או לבחור מהמאגר 📖, ואז הניקוד נכנס לבד לשורת "איך מבטאים". השאלות מותאמות לגיל: עד 6 רמת קטנים, 7 עד 9 רמה בינונית, 10 ומעלה רמה קשה.'
+    :'כל שחקן בוחר רמת קושי משלו. ניקוד לפי מהירות: תשובה נכונה שווה 500 עד 1000 נקודות, ככל שעונים מהר יותר. טעות או שהזמן נגמר: מינוס 250.';
+  const cs=$('counts');cs.innerHTML='';for(let n=1;n<=8;n++){const b=document.createElement('button');b.className='cnt'+(n===M().count?' on':'');b.textContent=n;
+    b.onclick=()=>{readDraft();M().count=n;save();renderSetup();};cs.append(b);}
+  const rows=$('rows');rows.innerHTML='';
+  for(let i=0;i<M().count;i++){const d=M().draft[i]||{};const r=document.createElement('div');r.className='prow';r.id='row'+i;
+    r.innerHTML=`<div class="num" style="background:${PAL8[i]}">${i+1}</div><div class="fields">
+      <div class="line"><input class="nm" maxlength="16" placeholder="שם שחקן ${i+1}"><button class="pick" type="button" aria-label="בחירה ממאגר השמות">📖<span class="pt"> מהמאגר</span></button></div>
+      <div class="line"><input class="pr" maxlength="40" placeholder="איך מבטאים? למשל יַשַׁי (לא חובה)"><button class="mini" type="button" aria-label="לשמוע את השם">🔊</button></div>
+      ${kids?'<div class="line"><span class="aglbl">גיל</span><input class="ag" type="number" inputmode="numeric" min="2" max="99"><span class="lvl"></span></div>'
+            :'<div class="seg" role="group" aria-label="רמת קושי">'+ALV.map(([k,t])=>`<button type="button" data-l="${k}">${t}</button>`).join('')+'</div>'}</div>`;
+    const nm=r.querySelector('.nm'),pr=r.querySelector('.pr'),ag=r.querySelector('.ag');nm.value=d.name||'';pr.value=d.pron||'';
+    if(ag){ag.value=d.age||'';const upd=()=>{const a=parseInt(ag.value);r.querySelector('.lvl').textContent=a>0?LVNAME[levelOf(a)]:'';};ag.oninput=upd;upd();}
+    else{const cur=d.lvl||'amid';r.querySelectorAll('.seg button').forEach(b=>{b.classList.toggle('on',b.dataset.l===cur);b.setAttribute('aria-pressed',b.dataset.l===cur);
+      b.onclick=()=>{r.querySelectorAll('.seg button').forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',x===b);});readDraft();save();};});}
+    r.querySelector('.mini').onclick=()=>{const t=pr.value.trim()||nm.value.trim();if(t)speak(t);};
+    r.querySelector('.pick').onclick=()=>{readDraft();openNames(i);};
+    rows.append(r);}}
+$('startBtn').onclick=()=>{
+  audio();startMusic();readDraft();const kids=mode==='kids',ps=[],seen=new Set();
+  for(let i=0;i<M().count;i++){const d=M().draft[i]||{};
+    if(!d.name){$('err').textContent='חסר שם לשחקן '+(i+1);return;}
+    if(seen.has(d.name)){$('err').textContent='השם "'+d.name+'" מופיע פעמיים';return;}seen.add(d.name);
+    let level=d.lvl||'amid';if(kids){const a=parseInt(d.age);if(!(a>0)){$('err').textContent='חסר גיל ל'+d.name;return;}level=levelOf(a);}
+    ps.push({name:d.name,pron:d.pron,color:PAL8[i],level});}
+  $('err').textContent='';M().players=ps;M().ready=true;M().lastKid=-1;ps.forEach(p=>sc(p.name));save();
+  buildSegs();renderScore();show('game');};
+$('editBtn').onclick=()=>{if(spinning)return;renderSetup();show('setup');};
+
+/* ================= NAMES BANK PICKER ================= */
+let namesTarget=0,namesLetter='all',namesGender='all',namesBuilt=false;
+function buildNames(){
+  const L=$('letters'),firsts=[...new Set(NAMES.map(x=>plain(x.m)[0]))].sort((a,b)=>a.localeCompare(b,'he'));
+  document.querySelectorAll('#gfilter button').forEach(b=>b.onclick=()=>{namesGender=b.dataset.g;filterNames();$('nlist').scrollTop=0;});
+  [['all','הכל'],...firsts.map(f=>[f,f])].forEach(([k,t])=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.dataset.k=k;b.setAttribute('role','tab');
+    b.onclick=()=>{namesLetter=k;$('namesSearch').value='';filterNames();$('nlist').scrollTop=0;};L.append(b);});
+  const list=$('nlist');
+  NAMES.forEach(x=>{const e=document.createElement('div');e.className='nentry '+x.g;e.dataset.g=x.g;e.dataset.f=plain(x.m)[0];e.dataset.k=[x.m,...x.n].map(norm).join(' ');
+    [x.m,...x.n].forEach((t,j)=>{const b=document.createElement('button');b.type='button';b.className='nchip'+(j?'':' main');b.textContent=t;b.onclick=()=>pickName(t);e.append(b);});
+    list.append(e);});
+  const em=document.createElement('div');em.className='nempty';em.id='nempty';em.textContent='לא נמצא שם כזה במאגר. אפשר לסגור ולהקליד אותו ידנית.';em.hidden=true;list.append(em);
+  namesBuilt=true;}
+function filterNames(){const q=norm($('namesSearch').value.trim());let any=false;
+  if(q)namesLetter='all';
+  document.querySelectorAll('#gfilter button').forEach(b=>{const on=b.dataset.g===namesGender;b.classList.toggle('on',on);b.setAttribute('aria-selected',on);});
+  document.querySelectorAll('#letters button').forEach(b=>{const on=b.dataset.k===namesLetter;b.classList.toggle('on',on);b.setAttribute('aria-selected',on);});
+  document.querySelectorAll('#nlist .nentry').forEach(e=>{const ok=(namesLetter==='all'||e.dataset.f===namesLetter)&&(namesGender==='all'||e.dataset.g===namesGender)&&(!q||e.dataset.k.includes(q));e.hidden=!ok;if(ok)any=true;});
+  $('nempty').hidden=any;}
+function openNames(i){if(!namesBuilt)buildNames();namesTarget=i;namesLetter='all';namesGender='all';$('namesSearch').value='';filterNames();
+  $('namesOverlay').classList.add('show');$('nlist').scrollTop=0;
+  setTimeout(()=>{if(matchMedia('(pointer:fine)').matches)$('namesSearch').focus();else $('namesClose').focus();},60);}
+function closeNames(){$('namesOverlay').classList.remove('show');const r=$('row'+namesTarget);if(r)r.querySelector('.pick').focus();}
+function pickName(t){const r=$('row'+namesTarget);if(r){r.querySelector('.nm').value=plain(t).slice(0,16);r.querySelector('.pr').value=t;readDraft();save();$('err').textContent='';}
+  closeNames();toast('✔️ '+plain(t));}
+$('namesSearch').oninput=filterNames;
+$('namesClose').onclick=closeNames;
+$('namesOverlay').onclick=e=>{if(e.target.id==='namesOverlay')closeNames();};
+addEventListener('keydown',e=>{if(e.key==='Escape'&&$('namesOverlay').classList.contains('show'))closeNames();});
+
+function renderScore(){const box=$('score');box.innerHTML='';M().players.forEach(p=>{const c=document.createElement('div');c.className='chip';
+  const d=document.createElement('span');d.className='dot';d.style.background=p.color;d.style.color=p.color;
+  const t=document.createElement('span');t.className='cn';t.textContent=p.name;const v=sc(p.name).p;
+  const s=document.createElement('span');s.className='pts'+(v<0?' neg':'');s.textContent=v.toLocaleString('he-IL');c.append(d,t,s);box.append(c);});}
+
+/* ================= WHEEL ================= */
+const wheel=$('wheel');
+function buildSegs(){const n=M().players.length;segs=[];const total=n===1?6:n<=3?n*2:n;for(let i=0;i<total;i++)segs.push(i%n);}
+function segAt(r){const s=TAU/segs.length;const a=((-Math.PI/2-r)%TAU+TAU)%TAU;return Math.floor(a/s);}
+function shade(hex,amt){const n=parseInt(hex.slice(1),16),c=x=>Math.max(0,Math.min(255,x));return `rgb(${c((n>>16)+amt)},${c((n>>8&255)+amt)},${c((n&255)+amt)})`;}
+function drawWheel(now){
+  if(!$('game').classList.contains('active')||!segs.length)return;
+  const dpr=window.devicePixelRatio||1,size=wheel.clientWidth;if(!size)return;
+  if(wheel.width!==Math.round(size*dpr)){wheel.width=Math.round(size*dpr);wheel.height=Math.round(size*dpr);}
+  const ctx=wheel.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,size,size);
+  const R=size/2,n=segs.length,s=TAU/n,rIn=R*.855,P=M().players;
+  ctx.save();ctx.translate(R,R);
+  const rg=ctx.createLinearGradient(-R,-R,R,R);rg.addColorStop(0,'#fff0b3');rg.addColorStop(.35,'#d9a93a');rg.addColorStop(.62,'#8a5e12');rg.addColorStop(1,'#f3d27a');
+  ctx.beginPath();ctx.arc(0,0,R-1,0,TAU);ctx.fillStyle=rg;ctx.fill();
+  ctx.beginPath();ctx.arc(0,0,R*.885,0,TAU);ctx.fillStyle='#0b1a40';ctx.fill();
+  ctx.save();ctx.rotate(rot);
+  for(let i=0;i<n;i++){const p=P[segs[i]];if(!p)continue;
+    const g=ctx.createRadialGradient(0,0,rIn*.2,0,0,rIn);g.addColorStop(0,shade(p.color,70));g.addColorStop(1,(P.length===1&&i%2)?shade(p.color,-40):p.color);
+    ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,rIn,i*s,(i+1)*s);ctx.closePath();ctx.fillStyle=g;ctx.fill();ctx.lineWidth=3;ctx.strokeStyle='#fff6dc';ctx.stroke();
+    ctx.save();ctx.rotate(i*s+s/2);ctx.fillStyle='#1a0833';ctx.textAlign='center';ctx.textBaseline='middle';
+    let fs=Math.min(R*.15,34,R*1.1*Math.sin(s/2));ctx.font=`${fs}px "Suez One", Rubik, sans-serif`;
+    while(ctx.measureText(p.name).width>rIn*.6&&fs>9){fs--;ctx.font=`${fs}px "Suez One", Rubik, sans-serif`;}
+    ctx.lineJoin='round';ctx.lineWidth=Math.max(2,fs*.16);ctx.strokeStyle='rgba(255,255,255,.55)';ctx.strokeText(p.name,rIn*.58,0);ctx.fillText(p.name,rIn*.58,0);ctx.restore();}
+  ctx.restore();
+  const gl=ctx.createRadialGradient(-rIn*.35,-rIn*.45,0,-rIn*.35,-rIn*.45,rIn*1.25);gl.addColorStop(0,'rgba(255,255,255,.3)');gl.addColorStop(.45,'rgba(255,255,255,.05)');gl.addColorStop(1,'rgba(0,0,0,.2)');
+  ctx.beginPath();ctx.arc(0,0,rIn,0,TAU);ctx.fillStyle=gl;ctx.fill();ctx.lineWidth=Math.max(2,R*.018);ctx.strokeStyle='rgba(70,40,0,.5)';ctx.stroke();
+  const B=24,t=Math.floor((now||0)/220);
+  for(let i=0;i<B;i++){const a=i/B*TAU,on=(i+t)%2===0;ctx.beginPath();ctx.arc(Math.cos(a)*R*.943,Math.sin(a)*R*.943,R*.026,0,TAU);
+    ctx.fillStyle=on?'#fffbe0':'#9a7420';ctx.shadowColor='#ffd86b';ctx.shadowBlur=on?12:0;ctx.fill();}
+  ctx.shadowBlur=0;ctx.restore();}
+function startSpin(){
+  if(spinning||!M().ready)return;audio();
+  const n=M().players.length;let ch=[...Array(n).keys()];if(n>1)ch=ch.filter(i=>i!==M().lastKid);
+  const k=ch[Math.random()*ch.length|0],idxs=segs.map((v,i)=>v===k?i:-1).filter(i=>i>=0),i=idxs[Math.random()*idxs.length|0];
+  const s=TAU/segs.length,a=(i+.2+Math.random()*.6)*s,base=-Math.PI/2-a;
+  spin={from:rot,to:base+TAU*Math.ceil((rot+6*TAU-base)/TAU),t0:performance.now(),dur:5200,kid:k,last:segAt(rot),mode};
+  spinning=true;$('spinBtn').disabled=true;}
+function onLanded(k){M().lastKid=k;const p=M().players[k],nb=$('nameBtn');nb.textContent=p.name;nb.style.background=p.color;
+  const avail=Math.min(innerWidth,900)-40-80;nb.style.fontSize=Math.max(28,Math.min(80,avail/(Math.max(3,[...p.name].length)*.62)))+'px';
+  $('turnOverlay').classList.add('show');fanfare();cannon(.5);confettiCannons(false);speak('התור של '+say(p));setTimeout(()=>nb.focus(),100);}
+$('spinBtn').onclick=startSpin;$('hub').onclick=startSpin;
+$('nameBtn').onclick=()=>{$('turnOverlay').classList.remove('show');openQuiz(M().lastKid);};
+
+/* ================= QUIZ ================= */
+function nextQ(lv){if(!BANK[lv])lv='amid';if(!order[lv]||pos[lv]>=order[lv].length){order[lv]=shuffle(BANK[lv].map((_,i)=>i));pos[lv]=0;}return BANK[lv][order[lv][pos[lv]++]];}
+function openQuiz(k){
+  current=k;answered=false;const p=M().players[k];qNow=nextQ(p.level);
+  $('qname').textContent=p.name;$('qdot').style.background=p.color;$('qdot').style.color=p.color;$('qbadge').textContent=LVNAME[p.level]||'';
+  $('qtext').textContent=qNow.q;$('feedback').textContent='';$('feedback').className='feedback';$('explain').textContent='';$('continueBtn').hidden=true;$('qcard').classList.remove('over');
+  const box=$('opts');box.innerHTML='';
+  shuffle(qNow.a.map((t,i)=>({t,ok:i===0}))).forEach((o,i)=>{const b=document.createElement('button');b.className='opt';
+    const l=document.createElement('span');l.className='let';l.textContent=LETTERS[i];l.style.background=LETCOL[i];
+    const tx=document.createElement('span');tx.textContent=o.t;b.append(l,tx);b.dataset.ok=o.ok?'1':'';b.dataset.txt=o.t;b.onclick=()=>answer(b);box.append(b);});
+  $('tfill').style.width='100%';$('tnum').textContent='20';$('tnum').classList.remove('hurry');
+  show('quiz');timer={active:true,start:performance.now(),lastSec:null,left:TIME};}
+function updateTimer(now){if(!timer.active)return;const left=Math.max(0,TIME-(now-timer.start)),frac=left/TIME;timer.left=left;
+  const f=$('tfill');f.style.width=(frac*100)+'%';f.style.background=frac>.5?'var(--lime)':frac>.25?'var(--sun)':'var(--red)';
+  const sec=Math.ceil(left/1000);$('tnum').textContent=sec;$('tnum').classList.toggle('hurry',sec<=5);
+  if(sec<=5&&sec>0&&sec!==timer.lastSec){timer.lastSec=sec;woodblock(sec<=3?1250:900,.32);}
+  if(left<=0){timer.active=false;fail(null,true);}}
+function lock(){answered=true;timer.active=false;[...$('opts').children].forEach(x=>x.disabled=true);}
+function answer(b){if(answered)return;audio();const left=Math.max(0,TIME-(performance.now()-timer.start));lock();if(b.dataset.ok)success(b,left);else fail(b,false);}
+function success(b,left){
+  b.classList.add('right');[...$('opts').children].forEach(x=>{if(x!==b)x.classList.add('dim');});
+  const p=M().players[current],s=sc(p.name);let gain=1;
+  if(mode==='adults')gain=Math.round(500+500*left/TIME);
+  s.p+=gain;s.c++;save();renderScore();
+  $('feedback').textContent=mode==='adults'?'🎉 נכון, '+p.name+'! +'+gain+' נקודות ('+((TIME-left)/1000).toFixed(1)+' שניות)':'🎉 כל הכבוד, '+p.name+'! פלוס נקודה ⭐';
+  $('explain').textContent=qNow.e||'';celebrate();setTimeout(()=>speak('כל הכבוד '+say(p)),300);afterAnswer(1600);}
+function fail(b,timeout){
+  if(!answered)lock();const opts=[...$('opts').children],right=opts.find(x=>x.dataset.ok);
+  if(b)b.classList.add('wrong');right.classList.add('right');opts.forEach(x=>{if(x!==b&&x!==right)x.classList.add('dim');});
+  const p=M().players[current],s=sc(p.name),loss=mode==='adults'?250:1;s.p-=loss;s.w++;save();renderScore();
+  $('qcard').classList.add('over');gameOverSound();$('feedback').className='feedback bad';
+  $('feedback').textContent=(timeout?'⏰ נגמר הזמן!':'💥 אוי, לא נכון!')+(mode==='adults'?' מינוס 250':' מינוס נקודה');
+  $('explain').textContent='התשובה הנכונה: '+right.dataset.txt+'. '+(qNow.e||'');afterAnswer(1800);}
+function afterAnswer(delay){M().answered++;const m=mode;setTimeout(()=>{if(mode!==m||!$('quiz').classList.contains('active'))return;$('continueBtn').hidden=false;$('continueBtn').focus();},delay);}
+function backToWheel(){show('game');setTimeout(startSpin,450);}
+$('continueBtn').onclick=()=>{stopSpeech();if(mode==='kids'&&M().answered%5===0)showFact();else backToWheel();};
+
+/* ================= DID YOU KNOW (kids) ================= */
+function showFact(){if(factPos>=factOrder.length){factOrder=shuffle(FACTS);factPos=0;}
+  $('factText').textContent=factOrder[factPos++];$('factOverlay').classList.add('show');
+  if(ac){const t=ac.currentTime;bell(880,t,.14);bell(1320,t+.14,.12);}setTimeout(()=>$('factBtn').focus(),100);}
+$('factSpeak').onclick=()=>speak('הידעת? '+$('factText').textContent,.85);
+$('factBtn').onclick=()=>{stopSpeech();$('factOverlay').classList.remove('show');backToWheel();};
+
+/* ================= FINAL ================= */
+function showFinal(){
+  const list=M().players.map(p=>({p,s:sc(p.name)})).sort((a,b)=>b.s.p-a.s.p||b.s.c-a.s.c);
+  const board=$('board');board.innerHTML='';let rank=0,prev=null;
+  list.forEach((it,i)=>{if(prev===null||it.s.p!==prev)rank=i+1;prev=it.s.p;
+    const r=document.createElement('div');r.className='brow'+(rank===1?' first':'');
+    r.innerHTML=`<div class="medal">${['🥇','🥈','🥉'][rank-1]||'⭐'}</div><div class="bn"><span class="dot" style="background:${it.p.color};color:${it.p.color}"></span><span class="nmt"></span>${rank===1?'<span class="crown">👑</span>':''}</div><div style="text-align:center;flex:0 0 auto"><div class="big">${it.s.p.toLocaleString('he-IL')}</div><div class="det">✅ ${it.s.c} &nbsp; ❌ ${it.s.w}</div></div>`;
+    r.querySelector('.nmt').textContent=it.p.name;board.append(r);});
+  const w=list.filter(it=>it.s.p===list[0].s.p);
+  $('finalSub').textContent=w.length>1?'תיקו במקום הראשון! כולם אלופים 🎉':'המנצח/ת הגדול/ה: '+w[0].p.name+'!';
+  show('final');celebrate();setTimeout(()=>speak(w.length>1?'תיקו! כולם אלופים':'והמנצח הגדול הוא: '+say(w[0].p),.85),900);}
+$('newGameBtn').onclick=()=>{M().players.forEach(p=>M().scores[p.name]={p:0,c:0,w:0});M().answered=0;M().lastKid=-1;save();renderScore();show('game');};
+$('backBtn').onclick=()=>{renderScore();show('game');};
+
+/* ================= FIREWORKS & GLITTER ================= */
+const fx=$('fx'),fctx=fx.getContext('2d');let PT=[],W=0,H=0;
+const PAL=['#5aa8ff','#ffd23f','#ffffff','#2f6fd6','#e8c45a','#9cc9ff','#ffe9a8','#7fb2ff'];
+function resize(){const d=window.devicePixelRatio||1;W=innerWidth;H=innerHeight;fx.width=W*d;fx.height=H*d;fctx.setTransform(d,0,0,d,0,0);}
+addEventListener('resize',resize);resize();
+function rocket(){const x=rnd(W*.1,W*.9),frac=rnd(.45,.8);PT.push({k:'rocket',x,y:H+10,vx:rnd(-2.5,2.5)+(W/2-x)*.004,vy:-Math.sqrt(2*.12*H*frac),c:pick(PAL)});}
+function burst(x,y){boom();const st=Math.random()*4|0,c1=pick(PAL),c2=pick(PAL),n=st===1?70:90;
+  for(let i=0;i<n;i++){const a=st===1?i/n*TAU:rnd(0,TAU),sp=st===1?5.2:rnd(1,7);PT.push({k:'spark',x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,c:(st===2&&i%2)?c2:(st===3?pick(PAL):c1),life:rnd(50,90),max:90,s:rnd(1.5,3)});}
+  if(st===1)for(let i=0;i<40;i++){const a=i/40*TAU;PT.push({k:'spark',x,y,vx:Math.cos(a)*2.5,vy:Math.sin(a)*2.5,c:c2,life:70,max:70,s:2});}}
+function confettiCannons(big=true){const n=big?70:40;[[0,1],[W,-1]].forEach(([x0,dir])=>{for(let i=0;i<n;i++){const ang=rnd(50,80)*Math.PI/180,sp=rnd(9,17)*Math.sqrt(H/800);
+  PT.push({k:'conf',x:x0,y:H,vx:Math.cos(ang)*sp*dir,vy:-Math.sin(ang)*sp,c:pick(PAL),life:rnd(140,220),max:220,w:rnd(6,12),h:rnd(4,8),r:rnd(0,TAU),vr:rnd(-.3,.3)});}});}
+function glitter(){for(let i=0;i<110;i++)PT.push({k:'glit',x:rnd(0,W),y:rnd(-H*.4,0),vx:rnd(-.4,.4),vy:rnd(1,2.6),c:pick(PAL),life:rnd(180,260),max:260,s:rnd(1.5,3.5),ph:rnd(0,TAU)});}
+function celebrate(){duck(.12,5200);victory();cannon(1);cannon(.9,.07);confettiCannons(true);glitter();
+  let n=0;const iv=setInterval(()=>{rocket();if(Math.random()<.5)rocket();if(++n>12)clearInterval(iv);},260);
+  setTimeout(()=>{cannon(1);cannon(.9,.07);confettiCannons(true);},1300);}
+function star(x,y,r){fctx.beginPath();for(let i=0;i<8;i++){const a=i*Math.PI/4,rr=i%2?r*.35:r;fctx.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr);}fctx.closePath();fctx.fill();}
+function stepFx(){fctx.clearRect(0,0,W,H);if(!PT.length)return;const out=[];
+  for(const p of PT){
+    if(p.k==='rocket'){p.x+=p.vx;p.y+=p.vy;p.vy+=.12;fctx.globalCompositeOperation='lighter';fctx.strokeStyle=p.c;fctx.lineWidth=3;
+      fctx.beginPath();fctx.moveTo(p.x,p.y);fctx.lineTo(p.x-p.vx*3,p.y-p.vy*3);fctx.stroke();if(p.vy>=-1.2)burst(p.x,p.y);else out.push(p);continue;}
+    p.life--;if(p.life<=0)continue;const al=Math.min(1,p.life/p.max*1.6);fctx.globalAlpha=al;
+    if(p.k==='spark'){p.vx*=.97;p.vy=p.vy*.97+.06;p.x+=p.vx;p.y+=p.vy;fctx.globalCompositeOperation='lighter';fctx.strokeStyle=p.c;fctx.lineWidth=p.s;
+      fctx.beginPath();fctx.moveTo(p.x,p.y);fctx.lineTo(p.x-p.vx*2.5,p.y-p.vy*2.5);fctx.stroke();}
+    else if(p.k==='conf'){p.vx*=.985;p.vy=p.vy*.985+.18;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;fctx.globalCompositeOperation='source-over';
+      fctx.save();fctx.translate(p.x,p.y);fctx.rotate(p.r);fctx.scale(1,Math.cos(p.r*2));fctx.fillStyle=p.c;fctx.fillRect(-p.w/2,-p.h/2,p.w,p.h);fctx.restore();}
+    else if(p.k==='glit'){p.ph+=.2;p.x+=p.vx+Math.sin(p.ph)*.3;p.y+=p.vy;fctx.globalCompositeOperation='lighter';fctx.globalAlpha=al*(.4+.6*Math.abs(Math.sin(p.ph)));fctx.fillStyle=p.c;star(p.x,p.y,p.s*2);}
+    if(p.y<H+40&&p.x>-60&&p.x<W+60)out.push(p);}
+  fctx.globalAlpha=1;fctx.globalCompositeOperation='source-over';PT=out;}
+
+/* ================= MAIN LOOP ================= */
+function loop(now){
+  if(spinning){const t=Math.min(1,(now-spin.t0)/spin.dur),e=1-Math.pow(1-t,4);rot=spin.from+(spin.to-spin.from)*e;
+    const sg=segAt(rot);if(sg!==spin.last){spin.last=sg;click();const p=$('pointer');p.classList.remove('tick');void p.offsetWidth;p.classList.add('tick');}
+    if(t>=1){spinning=false;$('spinBtn').disabled=false;if(spin.mode===mode)onLanded(spin.kid);}}
+  updateTimer(now);drawWheel(now);stepFx();requestAnimationFrame(loop);}
+load();$('musicBtn').textContent=musicOn?'🎵':'🔇';makeStars();makeMenorah();drawDecor(true);renderSetup();
+try{speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=()=>speechSynthesis.getVoices();}catch(e){}
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>drawWheel(0));
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
