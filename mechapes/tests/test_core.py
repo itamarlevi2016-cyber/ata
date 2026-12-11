@@ -339,3 +339,24 @@ def test_onenote_section(tmp_path):
     assert Indexer(dbfile, workers=1).run()["errors"] == 0
     res, _, _ = se.run_search(con, "השמשות ספק", mode=se.MODE_PHRASE)
     assert [os.path.basename(r.path) for r in res] == ["section.one"]
+
+
+def test_onenote_section_names():
+    from mechapes import opener
+    f = opener.onenote_section_name
+    assert f(r"C:\\x\\הערות.one") == "הערות"
+    assert f(r"C:\\x\\Notes.one (On 11-12-2026).one") == "Notes"
+    assert f(r"C:\\x\\a.b.one") == "a.b"
+
+
+@pytest.mark.skipif(not sys.platform.startswith("win"), reason="needs PowerShell")
+def test_powershell_scripts_are_valid():
+    """The scripts that drive Word and OneNote must at least parse."""
+    import subprocess
+    from mechapes import opener
+    for script in (opener._WORD_SCRIPT, opener._ONENOTE_SCRIPT):
+        r = subprocess.run(
+            ["powershell", "-NoProfile", "-NonInteractive", "-Command",
+             "[void][scriptblock]::Create($env:MECHAPES_SCRIPT)"],
+            env=dict(os.environ, MECHAPES_SCRIPT=script), capture_output=True, text=True)
+        assert r.returncode == 0, r.stderr
