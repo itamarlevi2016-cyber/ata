@@ -11,6 +11,12 @@ TEXT = ("ויאמר משה אל העם לאמר זכור את היום הזה א
         "הרמב\"ם כתב בספר המדע שהלכה כמותו. The quick brown fox jumps.")
 
 
+# Hebrew with brackets, numbers, English and punctuation at the line ends
+MIXED = ("בדיקה מעורבת: שבת (דף ל\"ד:) אמר 3 דברים, abc def וגם [הערה 12-13], וסיים.\n"
+         "שורה שנייה של בדיקה מעורבת, עם ניקוד: בְּרֵאשִׁית בָּרָא (א) וסוף פסוק.\n"
+         "An English line about the mixed check (בדיקה מעורבת) and 2 numbers.\n")
+
+
 def main(out):
     os.makedirs(out, exist_ok=True)
     import docx
@@ -37,6 +43,8 @@ def main(out):
 
     with open(os.path.join(out, "sample_utf8.txt"), "w", encoding="utf-8") as f:
         f.write(TEXT)
+    with open(os.path.join(out, "sample_mixed.txt"), "w", encoding="utf-8") as f:
+        f.write(MIXED)
     with open(os.path.join(out, "sample_1255.txt"), "wb") as f:
         f.write("ספר בראשית ברא אלהים את השמים ואת הארץ".encode("cp1255"))
     with open(os.path.join(out, "sample.html"), "w", encoding="utf-8") as f:

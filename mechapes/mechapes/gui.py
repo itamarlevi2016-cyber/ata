@@ -16,7 +16,8 @@ from . import __version__
 from . import opener
 from . import search as se
 from .extract import TYPE_GROUPS
-from .rtlentry import RtlEntry
+from .bidi import LRO, PDF, is_rtl_paragraph, to_visual
+from .rtlentry import RtlEntry, ctrl_key
 from .index import (Indexer, add_folder, computer_roots, connect, load_file_text,
                     onenote_folders, remove_folder)
 
@@ -65,7 +66,18 @@ TYPE_COLORS = {"Word": "#1a4fa0", "PDF": "#a01a1a", "Excel": "#1a7a3a",
 
 _ONE_LINE_RE = re.compile(r"[\r\n\t\f\x0b]")
 _WORDS_RE = re.compile(r"\S+\s*|\s+")
-_HEB_RE = re.compile("[\u05D0-\u05EA]")
+
+
+def screen(text):
+    """Text for a label, in the order it should be read on screen. Windows
+    draws a label as a left-to-right line, which misplaces numbers and
+    punctuation in Hebrew sentences; this fixes the order line by line."""
+    out = []
+    for line in str(text).split("\n"):
+        if is_rtl_paragraph(line):
+            line = LRO + to_visual(line, True)[0] + PDF
+        out.append(line)
+    return "\n".join(out)
 
 
 def single_instance():
@@ -121,7 +133,18 @@ class App:
     def __init__(self, root):
         self.root = root
         self.dir = data_dir()
-        self.db_path = os.path.join(self.dir, "index.db")
+        # Older versions of the program used index.db. They do not know the
+        # newer file types and would remove them from a shared index, so
+        # this version keeps its own file (and takes over the old one once).
+        self.db_path = os.path.join(self.dir, "index2.db")
+        old = os.path.join(self.dir, "index.db")
+        if not os.path.exists(self.db_path) and os.path.exists(old):
+            try:
+                for ext in ("", "-wal", "-shm"):
+                    if os.path.exists(old + ext):
+                        os.replace(old + ext, self.db_path + ext)
+            except OSError:
+                pass
         self.settings_path = os.path.join(self.dir, "settings.json")
         self.con = connect(self.db_path)
         self.settings = self._load_settings()
@@ -136,7 +159,7 @@ class App:
         self.folders_win = None
         self.recent_places = list(self.settings.get("recent_places", []))
 
-        root.title(APP_NAME)
+        root.title(f"{APP_NAME} {__version__}")
         # A compact window in the middle of the screen (about 60% of it),
         # whatever the screen size or the Windows display scaling.
         sw, sh = root.winfo_screenwidth(), root.winfo_screenheight()
@@ -319,13 +342,27 @@ class App:
         # paragraphs are wrapped by Tk
         self.font_norm = tkfont.Font(family=fam, size=11)
         self.font_bold = tkfont.Font(family=fam, size=11, weight="bold")
+        self.snip.configure(wrap="none")   # every line is laid out by us
         self.snip.tag_configure("p", justify="right", font=self.font_norm,
                                 lmargin1=4, rmargin=4, spacing1=2)
+        self.snip.tag_configure("pl", justify="left", font=self.font_norm,
+                                lmargin1=4, rmargin=4, spacing1=2)
+        self.snip.tag_configure("linesel", background="#cfe3ff")
+        self.line_text = {}                # line number -> its text, for copying
+        self._sel = None
+        for seq in ("<Button-1>", "<B1-Motion>", "<Shift-Button-1>"):
+            self.snip.bind(seq, self._sel_mouse)
+        for seq in ("<Double-Button-1>", "<Triple-Button-1>"):
+            self.snip.bind(seq, lambda e: "break")
+        self.snip.bind("<Button-3>", self._snip_menu)
+        self.snip.bind("<Control-KeyPress>", self._snip_ctrl)
         self.snip.tag_configure("gap", font=(fam, 4))
         self.snip.bind("<Configure>", self._on_snip_resize)
         self.snip.tag_configure("hit", background="#ffe066", font=self.font_bold)
         self.snip.tag_configure("sep", foreground="#999999", justify="center")
         self.snip.tag_configure("cur", background="#ff9f1a")
+        self.snip.tag_raise("hit", "linesel")
+        self.snip.tag_raise("cur", "hit")
         self.snip.tag_configure("file", justify="right", foreground="#1a4fa0",
                                 font=self.font_bold, spacing1=8)
         self.snip.tag_bind("file", "<Enter>", lambda e: self.snip.configure(cursor="hand2"))
@@ -412,6 +449,13 @@ class App:
         self.tree.column("name", width=name)
         self.tree.column("folder", width=max(50, rest - name))
 
+    def _say(self, text):
+        """Show a message in the status line."""
+        self.status_text = text
+        self.status.configure(text=screen(text))
+
+    status_text = ""
+
     # ---------------- small UI helpers
     def _focus_entry(self):
         self.entry.focus_set()
@@ -481,8 +525,8 @@ class App:
             where = "החיפוש נעשה ב: " + " , ".join(roots[:4]) + (" …" if len(roots) > 4 else "")
             text = ("הקלידו מילים לחיפוש בתוך הקבצים\n\n" + where if n else
                     "המאגר ריק.\nבתפריט \"תיקיות\" אפשר להוסיף תיקייה או את כל המחשב.")
-            self.status.configure(text=f"{n:,} קבצים במאגר")
-        self.hint.configure(text=text)
+            self._say(f"{n:,} קבצים במאגר")
+        self.hint.configure(text=screen(text))
         self.hint.place(relx=0.5, rely=0.4, anchor="center")
 
     # ---------------- folders
@@ -706,7 +750,7 @@ class App:
     def cancel_index(self):
         self.rerun_pending = False
         self.cancel_event.set()
-        self.status.configure(text="עוצר…")
+        self._say("עוצר…")
 
     def poll(self):
         last_progress = None
@@ -731,7 +775,7 @@ class App:
                             msg += f" | {data['cloud']:,} קבצים בענן בלבד (OneDrive) דולגו"
                         if data.get("offline"):
                             msg += " | לא נמצאו (כונן מנותק?): " + ", ".join(data["offline"])
-                    self.status.configure(text=msg)
+                    self._say(msg)
                     if self.rerun_pending and not data.get("cancelled"):
                         self.rerun_pending = False
                         self.update_index()
@@ -745,7 +789,7 @@ class App:
                 elif kind == "search":
                     self.show_results(*data)
                 elif kind == "note":
-                    self.status.configure(text=data)
+                    self._say(data)
                 elif kind == "open_error":
                     messagebox.showerror(APP_NAME, data)
         except queue.Empty:
@@ -762,9 +806,9 @@ class App:
                 self.index_note = f"קורא קבצים {kw['done']:,} / {kw['total']:,}"
             # while results are on screen, keep their count visible too
             if self.results:
-                self.status.configure(text=f"{self.result_note}   |   {self.index_note}")
+                self._say(f"{self.result_note}   |   {self.index_note}")
             else:
-                self.status.configure(text=self.index_note)
+                self._say(self.index_note)
         self.root.after(150, self.poll)
 
     def show_errors(self):
@@ -845,20 +889,20 @@ class App:
             return  # an older search; a newer one is on its way
         if err:
             self._show_hint(err)
-            self.status.configure(text=err)
+            self._say(err)
             return
         results, query, missing = res
         if missing:
             msg = "לא נמצא באף קובץ: " + ", ".join(missing)
             self._show_hint(msg)
-            self.status.configure(text=msg)
+            self._say(msg)
             return
         if not results:
             tip = "לא נמצאו קבצים מתאימים."
             if self.mode.get() != se.MODE_ALL:
                 tip += "\nאפשר להגדיל את מספר המילים שביניהן, או לבחור \"בכל מקום בקובץ\"."
             self._show_hint(tip)
-            self.status.configure(text="0 קבצים")
+            self._say("0 קבצים")
             return
         self.hint.place_forget()
         self.tree.delete(*self.tree.get_children())
@@ -873,7 +917,7 @@ class App:
         self._all_for = None
         if len(results) >= se.MAX_RESULTS:
             self.result_note += " (מוצגים הראשונים בלבד, כדאי לצמצם את החיפוש)"
-        self.status.configure(text=self.result_note)
+        self._say(self.result_note)
         self.tree.selection_set("0")
         self.tree.focus("0")
 
@@ -904,7 +948,7 @@ class App:
             tag = group_of.get(os.path.splitext(name)[1].lower(), "")
             self.tree.insert("", "end", iid=str(i), tags=(tag,), values=(
                 time.strftime("%d/%m/%Y %H:%M", time.localtime(r.mtime)),
-                human_size(r.size), hits, folder, name))
+                human_size(r.size), hits, folder, screen(name)))
 
     def selected_result(self):
         sel = self.tree.selection()
@@ -951,18 +995,48 @@ class App:
         for t in self.nav_tags:
             self.snip.tag_delete(t)
         self.nav_tags, self.nav_i = [], 0
+        self.line_text, self._sel = {}, None
         self.width = max(200, self.snip.winfo_width() - 40)
 
-    def _insert_lines(self, s, hls):
-        for line in self._wrap_segments(s, hls, self.width):
-            for chunk, tags in line:
-                self.snip.insert("end", chunk, ("p",) + tags)
-            self.snip.insert("end", "\n", "p")
+    def _insert_lines(self, s, hls, base_tags=None):
+        """Add a paragraph: wrapped to the width of the pane, every line in
+        correct reading order, with the highlights in `hls`."""
+        rtl = is_rtl_paragraph(s)
+        if base_tags is None:
+            base_tags = ("p",) if rtl else ("pl",)
+        for logical, ranges in self._wrap_lines(s, hls, self.width):
+            self._put_line(logical, ranges, rtl, base_tags)
+
+    def _put_line(self, logical, ranges, rtl, base_tags):
+        """One line on screen. The text is put in screen order by us and
+        marked so that Windows draws it exactly so (see bidi.py)."""
+        visual, order = to_visual(logical, rtl)
+        tag_at = {}
+        for a, b, tags in ranges:
+            for i in range(a, b):
+                tag_at[i] = tags
+        line_no = int(self.snip.index("end-1c").split(".")[0])
+        k, n = 0, len(visual)
+        while k < n:
+            tags = tag_at.get(order[k], ())
+            j = k + 1
+            while j < n and tag_at.get(order[j], ()) == tags:
+                j += 1
+            self.snip.insert("end", LRO + visual[k:j] + PDF, base_tags + tags)
+            k = j
+        self.snip.insert("end", "\n", base_tags)
+        self.line_text[line_no] = logical
+
+    def _note(self, text, tag="sep"):
+        """A line of ours (not from the document), e.g. a separator."""
+        self.snip.insert("end", screen(text) + "\n", tag)
 
     def _render_snippets(self, r, text, starts, ends):
         if r.name_match and not r.matches:
-            self.snip.insert("end", "הקובץ נמצא לפי שמו.\n", "sep")
-            self.snip.insert("end", text[:1500].replace("\f", "\n").strip() + "\n", "p")
+            self._note("הקובץ נמצא לפי שמו.")
+            for para in text[:1500].replace("\f", "\n").strip().split("\n"):
+                if para.strip():
+                    self._insert_lines(_ONE_LINE_RE.sub(" ", para), [])
             return
         snippets = se.make_snippets(text, starts, ends, r.matches)
         for n, (s, hls) in enumerate(snippets):
@@ -972,7 +1046,7 @@ class App:
             self._insert_lines(s, hls)
             self.snip.insert("end", "\n", "gap")
         if len(r.matches) >= se.MAX_MATCHES_PER_FILE or len(snippets) >= 60:
-            self.snip.insert("end", "(מוצגות ההתאמות הראשונות בלבד)\n", "sep")
+            self._note("(מוצגות ההתאמות הראשונות בלבד)")
 
     DOC_LIMIT = 400_000   # characters of one document shown in the full view
 
@@ -1004,10 +1078,10 @@ class App:
             if mine:
                 self._insert_lines(para, mine)
             else:
-                self.snip.insert("end", para + "\n", "p")
+                self._insert_lines(para, [])
         if cut:
-            self.snip.insert("end", "(המסמך ארוך. מוצגת רק תחילתו, לחיצה כפולה על הקובץ "
-                                    "ברשימה פותחת את כולו)\n", "sep")
+            self._note("(המסמך ארוך. מוצגת רק תחילתו. לחיצה כפולה על הקובץ ברשימה "
+                       "פותחת את כולו)")
         self.nav_tags = [f"m{k}" for k in range(len(r.matches))
                          if self.snip.tag_ranges(f"m{k}")]
 
@@ -1026,7 +1100,8 @@ class App:
             text, starts, ends = load_file_text(self.con, r.file_id)
             tag = f"f{i}"
             self.nav_tags.append(tag)
-            self.snip.insert("end", os.path.basename(r.path) + "\n", ("file", tag))
+            name = os.path.basename(r.path)
+            self._put_line(name, [], is_rtl_paragraph(name), ("file", tag))
             self.snip.tag_bind(tag, "<Button-1>", lambda e, i=i: self._pick_result(i))
             self.snip.tag_bind(tag, "<Double-1>", lambda e, i=i: (
                 self._pick_result(i), self.open_selected()))
@@ -1035,7 +1110,7 @@ class App:
                 self._insert_lines(s, hls)
             shown += 1
         if shown < sum(1 for r in self.results if r.matches is None or r.matches):
-            self.snip.insert("end", f"(מוצגים {shown} הקבצים הראשונים)\n", "sep")
+            self._note(f"(מוצגים {shown} הקבצים הראשונים)")
         self.snip.configure(state="disabled")
         self._goto(0, show=False)
 
@@ -1059,12 +1134,10 @@ class App:
             self.snip.see(rng[0])
         self.nav_label.configure(text=f"{self.nav_i + 1} / {n}")
 
-    def _wrap_segments(self, s, hls, width):
-        """Tk draws the pieces of a line (normal / highlighted) from left to
-        right and does not reorder them for Hebrew. So we wrap the lines
-        ourselves and, for Hebrew lines, hand Tk the pieces in reverse order.
-        hls: (start, end) or (start, end, extra_tag).
-        Returns a list of lines; each line is a list of (text, tags)."""
+    def _wrap_lines(self, s, hls, width):
+        """Break a paragraph into lines that fit `width`.
+        hls: (start, end) or (start, end, extra_tag) of the highlights.
+        Returns [(line_text, [(start, end, tags)])], positions within the line."""
         tokens, pos = [], 0   # (text, tags), split into words
         for h in sorted(hls, key=lambda h: h[0]):
             a, b = h[0], h[1]
@@ -1095,18 +1168,79 @@ class App:
             cache.clear()
         out = []
         for line in lines:
-            chunks = []
-            for text, tags in line:  # join neighbouring plain pieces
-                if chunks and not tags and not chunks[-1][1]:
-                    chunks[-1] = (chunks[-1][0] + text, ())
-                else:
-                    chunks.append((text, tags))
-            if _HEB_RE.search("".join(t for t, _ in chunks)):
-                # RLM marks at both ends keep spaces and punctuation at the
-                # edges of each piece on the correct (right-to-left) side.
-                chunks = [("‏" + t + "‏", tags) for t, tags in reversed(chunks)]
-            out.append(chunks)
+            text, ranges, at = "", [], 0
+            for piece, tags in line:
+                if tags:
+                    ranges.append((at, at + len(piece), tags))
+                text += piece
+                at += len(piece)
+            stripped = text.rstrip()
+            out.append((stripped, [(a, min(b, len(stripped)), t) for a, b, t in ranges
+                                   if a < len(stripped)]))
         return out
+
+    # -- selecting and copying (by whole lines)
+    def _line_at(self, event):
+        return int(self.snip.index(f"@{event.x},{event.y}").split(".")[0])
+
+    def _sel_mouse(self, event):
+        """Select whole lines. A partial selection cannot be drawn correctly
+        in Hebrew by Tk, so selection goes line by line."""
+        self.snip.focus_set()
+        line = self._line_at(event)
+        dragging = event.type == tk.EventType.Motion or (int(event.state) & 0x1)
+        if dragging and self._sel:
+            self._sel = (self._sel[0], line)
+        elif line in self.line_text:
+            self._sel = (line, line)
+        else:
+            self._sel = None
+        self._show_sel()
+        return "break"
+
+    def _show_sel(self):
+        self.snip.tag_remove("linesel", "1.0", "end")
+        if self._sel:
+            lo, hi = sorted(self._sel)
+            self.snip.tag_add("linesel", f"{lo}.0", f"{hi + 1}.0")
+
+    def _copy_lines(self, lo, hi):
+        lines = [self.line_text[i] for i in range(lo, hi + 1) if i in self.line_text]
+        if lines:
+            self.root.clipboard_clear()
+            self.root.clipboard_append("\n".join(lines))
+
+    def copy_selection(self):
+        if self._sel:
+            self._copy_lines(*sorted(self._sel))
+
+    def copy_all_text(self):
+        if self.line_text:
+            self._copy_lines(min(self.line_text), max(self.line_text))
+
+    def _snip_ctrl(self, event):
+        key = ctrl_key(event)
+        if key == "c":
+            self.copy_selection()
+        elif key == "a" and self.line_text:
+            self._sel = (min(self.line_text), max(self.line_text))
+            self._show_sel()
+        else:
+            return None
+        return "break"
+
+    def _snip_menu(self, event):
+        line = self._line_at(event)
+        if line in self.line_text and not (
+                self._sel and min(self._sel) <= line <= max(self._sel)):
+            self._sel = (line, line)
+            self._show_sel()
+        m = tk.Menu(self.root, tearoff=0)
+        m.add_command(label="העתק את השורות המסומנות", command=self.copy_selection,
+                      state="normal" if self._sel else "disabled")
+        m.add_command(label="העתק את כל הטקסט שבתצוגה", command=self.copy_all_text)
+        m.tk_popup(event.x_root, event.y_root)
+        return "break"
 
     def _on_snip_resize(self, event):
         if abs(event.width - getattr(self, "_snip_w", 0)) < 30:

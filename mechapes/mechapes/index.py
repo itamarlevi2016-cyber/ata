@@ -98,11 +98,13 @@ def _migrate(con):
             con.execute("ALTER TABLE terms ADD COLUMN skel TEXT")
         except sqlite3.OperationalError:
             pass  # another connection added it at the same moment
-        rows = con.execute("SELECT id, term FROM terms WHERE skel IS NULL").fetchall()
+    con.execute("CREATE INDEX IF NOT EXISTS terms_skel ON terms(skel)")
+    # words added by an older version of the program have no such form yet
+    rows = con.execute("SELECT id, term FROM terms WHERE skel IS NULL").fetchall()
+    if rows:
         con.executemany("UPDATE terms SET skel=? WHERE id=?",
                         [(skeleton(t), i) for i, t in rows])
         con.commit()
-    con.execute("CREATE INDEX IF NOT EXISTS terms_skel ON terms(skel)")
 
 
 def connect(db_path):

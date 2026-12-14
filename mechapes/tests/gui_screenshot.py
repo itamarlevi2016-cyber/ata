@@ -47,7 +47,7 @@ def dump_image(path):
 def step3():
     try:
         ok["rows"] = len(app.tree.get_children())
-        print("status:", app.status.cget("text"), "rows:", ok["rows"], flush=True)
+        print("status:", app.status_text, "rows:", ok["rows"], flush=True)
         # put the cursor after the first word, to check where it is drawn
         app.entry.focus_force()
         app.entry.icursor(3)
@@ -62,6 +62,26 @@ def step3():
         x, y = root.winfo_rootx(), root.winfo_rooty()
         ImageGrab.grab((x, y, x + root.winfo_width(), y + root.winfo_height())).save(ok["out"])
         dump_image(ok["out"])
+    except Exception:
+        app.on_close()
+        raise
+    # second picture: lines that mix Hebrew, English, numbers and brackets
+    app.query.set("בדיקה מעורבת")
+    app.mode.set("phrase")
+    app._mode_from_menu()
+    root.after(2000, step4)
+
+
+def step4():
+    try:
+        print("status2:", app.status_text, flush=True)
+        root.update()
+        time.sleep(1)
+        from PIL import ImageGrab
+        x, y = root.winfo_rootx(), root.winfo_rooty()
+        ImageGrab.grab((x, y, x + root.winfo_width(), y + root.winfo_height())).save("mixed.png")
+        print("MIXED-", end="")
+        dump_image("mixed.png")
     finally:
         app.on_close()
 
@@ -71,7 +91,7 @@ def watchdog():
     so the problem is visible, then exit."""
     print("WATCHDOG: GUI did not finish; status:", flush=True)
     try:
-        print(app.status.cget("text"), flush=True)
+        print(app.status_text, flush=True)
     except Exception as e:  # noqa: BLE001
         print("status unavailable:", e, flush=True)
     try:

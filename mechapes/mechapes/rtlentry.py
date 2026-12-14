@@ -9,96 +9,23 @@ RtlEntry keeps the text as it is and takes over the cursor: it works out
 where every letter is really drawn, draws its own cursor there, and maps
 clicks and arrow keys to the right place in the text.
 """
+import sys
 import tkinter as tk
 from tkinter import font as tkfont
 
-
-def _kind(c):
-    if "֐" <= c <= "׿" or "יִ" <= c <= "ﭏ":
-        return "R"
-    if c.isdigit():
-        return "EN"
-    if c.isalpha():
-        return "L"
-    return "N"
+from .bidi import bidi_levels, cursor_offsets
 
 
-def bidi_levels(text):
-    """Direction level of every character (0 = left-to-right, 1 = Hebrew,
-    2 = a number inside Hebrew), for a line whose base direction is
-    left-to-right. That is how Windows draws the text of a Tk widget.
-    A simplified form of the Unicode bidirectional algorithm."""
-    kinds = [_kind(c) for c in text]
-    n = len(kinds)
-    # one separator between two digits belongs to the number: 1.5, 12-13
-    for i in range(1, n - 1):
-        if kinds[i] == "N" and text[i] in ".,:/-+" and kinds[i - 1] == kinds[i + 1] == "EN":
-            kinds[i] = "EN"
-    # numbers continue the direction of the last letter before them
-    strong = "L"
-    for i, k in enumerate(kinds):
-        if k in ("L", "R"):
-            strong = k
-        elif k == "EN" and strong == "L":
-            kinds[i] = "L"
-    # spaces and punctuation take the direction of both neighbours when
-    # these agree (a number counts as Hebrew here); otherwise left-to-right
-    i = 0
-    while i < n:
-        if kinds[i] != "N":
-            i += 1
-            continue
-        j = i
-        while j < n and kinds[j] == "N":
-            j += 1
-        before = kinds[i - 1] if i else "L"
-        after = kinds[j] if j < n else "L"
-        before = "R" if before in ("R", "EN") else "L"
-        after = "R" if after in ("R", "EN") else "L"
-        for k in range(i, j):
-            kinds[k] = "R" if before == after == "R" else "L"
-        i = j
-    return [{"L": 0, "R": 1, "EN": 2}[k] for k in kinds]
+IS_WINDOWS = sys.platform.startswith("win")
 
 
-def visual_order(levels):
-    """Indexes of the characters in the order they appear on screen,
-    from left to right."""
-    order = list(range(len(levels)))
-    for level in range(max(levels, default=0), 0, -1):
-        i = 0
-        while i < len(order):
-            if levels[order[i]] >= level:
-                j = i
-                while j < len(order) and levels[order[j]] >= level:
-                    j += 1
-                order[i:j] = reversed(order[i:j])
-                i = j
-            else:
-                i += 1
-    return order
-
-
-def cursor_offsets(text, measure):
-    """Horizontal offset (from the left edge of the text) of the cursor for
-    every position 0..len(text). `measure(s)` gives the width of a string."""
-    n = len(text)
-    if not n:
-        return [0]
-    levels = bidi_levels(text)
-    order = visual_order(levels)
-    visual = "".join(text[i] for i in order)
-    edge = [measure(visual[:k]) for k in range(n + 1)]   # edges between drawn letters
-    slot = {logical: k for k, logical in enumerate(order)}
-    out = []
-    for i in range(n + 1):
-        if i == 0:   # before the first character: its leading edge
-            k = slot[0]
-            out.append(edge[k + 1] if levels[0] % 2 else edge[k])
-        else:        # after character i-1: its trailing edge
-            k = slot[i - 1]
-            out.append(edge[k] if levels[i - 1] % 2 else edge[k + 1])
-    return out
+def ctrl_key(event):
+    """Which letter was pressed with Ctrl, whatever the keyboard language.
+    (With a Hebrew layout Tk reports Ctrl+C as Ctrl+ב, so the usual
+    shortcuts never fire. The key's position on the keyboard is the same.)"""
+    if IS_WINDOWS and 65 <= event.keycode <= 90:
+        return chr(event.keycode).lower()
+    return event.keysym.lower()
 
 
 class RtlEntry(tk.Entry):
@@ -123,8 +50,8 @@ class RtlEntry(tk.Entry):
         self.bind("<B1-Motion>", lambda e: "break")       # no partial selection
         self.bind("<Double-Button-1>", self._select_all)
         self.bind("<Triple-Button-1>", self._select_all)
-        self.bind("<Control-a>", self._select_all)
-        self.bind("<Control-A>", self._select_all)
+        self.bind("<Control-KeyPress>", self._ctrl)
+        self.bind("<Button-3>", self._menu)
         self.bind("<Left>", lambda e: self._step(-1))
         self.bind("<Right>", lambda e: self._step(1))
         for seq in ("<Shift-Left>", "<Shift-Right>", "<Control-Left>", "<Control-Right>",
@@ -217,4 +144,55 @@ class RtlEntry(tk.Entry):
         self.selection_range(0, "end")
         self.icursor("end")
         self._refresh()
+        return "break"
+
+    # -- clipboard
+    def _ctrl(self, event):
+        action = {"a": self._select_all, "c": self.copy, "x": self.cut,
+                  "v": self.paste}.get(ctrl_key(event))
+        if action:
+            action()
+            return "break"
+        return None
+
+    def _selected(self):
+        if self.selection_present():
+            return self.index("sel.first"), self.index("sel.last")
+        return None
+
+    def copy(self):
+        """Copy the selection, or the whole line if nothing is selected."""
+        sel = self._selected()
+        text = self.get()[sel[0]:sel[1]] if sel else self.get()
+        if text:
+            self.clipboard_clear()
+            self.clipboard_append(text)
+
+    def cut(self):
+        self.copy()
+        sel = self._selected()
+        self.delete(*(sel or (0, "end")))
+        self._refresh()
+
+    def paste(self):
+        try:
+            text = self.clipboard_get()
+        except tk.TclError:
+            return
+        text = " ".join(text.split())   # one line, single spaces
+        sel = self._selected()
+        if sel:
+            self.delete(*sel)
+        self.insert("insert", text)
+        self._refresh()
+
+    def _menu(self, event):
+        self.focus_set()
+        m = tk.Menu(self, tearoff=0)
+        m.add_command(label="גזור", command=self.cut)
+        m.add_command(label="העתק", command=self.copy)
+        m.add_command(label="הדבק", command=self.paste)
+        m.add_separator()
+        m.add_command(label="בחר הכל", command=self._select_all)
+        m.tk_popup(event.x_root, event.y_root)
         return "break"

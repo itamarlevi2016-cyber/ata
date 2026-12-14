@@ -360,3 +360,20 @@ def test_powershell_scripts_are_valid():
              "[void][scriptblock]::Create($env:MECHAPES_SCRIPT)"],
             env=dict(os.environ, MECHAPES_SCRIPT=script), capture_output=True, text=True)
         assert r.returncode == 0, r.stderr
+
+
+def test_screen_order_of_mixed_lines():
+    """Hebrew lines with brackets, numbers and English, as they must look
+    on screen from left to right (checked against the Unicode algorithm)."""
+    from mechapes.bidi import is_rtl_paragraph, to_visual
+    line = 'שבת (דף ל"ד:) אמר 3 דברים: abc def, וסיים.'
+    visual, order = to_visual(line, True)
+    assert visual == '.םייסו ,abc def :םירבד 3 רמא (:ד"ל ףד) תבש'
+    assert sorted(order) == list(range(len(line)))
+    assert to_visual("see (abc) שלום", True)[0] == "םולש (see (abc"
+    assert to_visual("abc שלום def", False)[0] == "abc םולש def"
+    # a point stays on its letter
+    v, _ = to_visual("בָּרָא", True)
+    assert v == "א" + "רָ" + "בָּ"
+    assert is_rtl_paragraph('(1) שלום') and not is_rtl_paragraph("Hello שלום")
+    assert to_visual("", True) == ("", [])
