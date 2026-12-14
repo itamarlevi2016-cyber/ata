@@ -80,8 +80,22 @@ class RtlEntry(tk.Entry):
         return inset
 
     # -- cursor
+    def _has_focus(self):
+        # (focus_get() fails while a drop-down list is open)
+        try:
+            return str(self.tk.call("focus")) == str(self)
+        except tk.TclError:
+            return False
+
+    def _too_long(self):
+        """Text wider than the box: Tk scrolls it in its own way, so there
+        we fall back to Tk's own cursor."""
+        return self._font.measure(self.get()) > self.winfo_width() - 12
+
     def _refresh(self, _e=None):
-        if self.focus_get() is not self:
+        long_text = self._too_long()
+        self.configure(insertbackground="#000000" if long_text else self.cget("background"))
+        if not self._has_focus() or long_text:
             self._caret.place_forget()
             return
         offsets = self._offsets()
@@ -103,7 +117,7 @@ class RtlEntry(tk.Entry):
 
     def _tick(self):
         self._blink = None
-        if self.focus_get() is not self:
+        if not self._has_focus():
             return
         self._on = not self._on
         self._caret.configure(background="#000000" if self._on else self.cget("background"))
@@ -117,6 +131,9 @@ class RtlEntry(tk.Entry):
 
     # -- mouse and keys
     def _click(self, event):
+        if self._too_long():
+            self.after_idle(self._refresh)
+            return None            # Tk's own handling
         self.focus_set()
         self.selection_clear()
         offsets = self._offsets()
@@ -128,6 +145,8 @@ class RtlEntry(tk.Entry):
 
     def _step(self, direction):
         """Move the cursor one place to the left (-1) or right (+1) on screen."""
+        if self._too_long():
+            return None            # Tk's own handling
         self.selection_clear()
         offsets = self._offsets()
         cur = offsets[min(self.index("insert"), len(offsets) - 1)]
@@ -179,10 +198,11 @@ class RtlEntry(tk.Entry):
             text = self.clipboard_get()
         except tk.TclError:
             return
-        text = " ".join(text.split())   # one line, single spaces
+        text = " ".join(text.split())[:500]   # one line, single spaces, sane length
         sel = self._selected()
         if sel:
             self.delete(*sel)
+            self.icursor(sel[0])
         self.insert("insert", text)
         self._refresh()
 

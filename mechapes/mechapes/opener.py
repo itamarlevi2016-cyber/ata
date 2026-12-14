@@ -90,11 +90,12 @@ try {
   catch { $w = New-Object -ComObject Word.Application }
   $w.Visible = $true
   $d = $w.Documents.Open($env:MECHAPES_PATH)
+  $d.Activate()
   $w.Activate()
-  $s = $w.Selection
+  $s = $d.ActiveWindow.Selection
   [void]$s.HomeKey(6)
   $found = $false
-  foreach ($t in @($env:MECHAPES_FIND1, $env:MECHAPES_FIND2)) {
+  foreach ($t in @($env:MECHAPES_FIND1, $env:MECHAPES_FIND2, $env:MECHAPES_FIND3)) {
     if ($t -and -not $found) {
       $s.Find.ClearFormatting()
       $s.Find.Forward = $true
@@ -107,19 +108,21 @@ try {
 
 
 def find_strings(text, start, end, first_word_end):
-    """Two things for Word to look for: the passage itself (as much of it as
-    is safe to search for), and, if that fails, only its first word."""
+    """Things for Word to look for, from the most exact to the least: the
+    passage (as much of it as is safe to search for), its first few words,
+    and only its first word."""
     passage = text[start:max(end, start + 60)]
-    for stop in ("\n", "\r", "\t", "\f", "\x0b"):   # Word cannot search across these
-        passage = passage.split(stop)[0]
+    passage = _ONE_LINE_RE.split(passage)[0]      # Word cannot search across these
     passage = passage[:200].rstrip()
+    few = " ".join(passage.split(" ")[:3])
     word = text[start:first_word_end]
     esc = lambda s: s.replace("^", "^^")  # noqa: E731 - ^ is special in Word's search
-    return esc(passage), esc(word)
+    return esc(passage), esc(few), esc(word)
 
 
-def open_word(path, find1, find2):
-    env = dict(os.environ, MECHAPES_PATH=path, MECHAPES_FIND1=find1, MECHAPES_FIND2=find2)
+def open_word(path, find1, find2, find3=""):
+    env = dict(os.environ, MECHAPES_PATH=path, MECHAPES_FIND1=find1, MECHAPES_FIND2=find2,
+               MECHAPES_FIND3=find3)
     subprocess.Popen(
         ["powershell", "-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden",
          "-Command", _WORD_SCRIPT],

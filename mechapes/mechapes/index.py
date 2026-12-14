@@ -219,21 +219,41 @@ def _under(path, dirs):
 
 
 # ------------------------------------------------------------ folder management
+def skipped_inside(root, path):
+    """True if scanning `root` would never reach `path`, because a folder on
+    the way is one that scans skip (AppData, hidden folders, the system
+    folders at the top of a drive)."""
+    root_n = os.path.normcase(root).rstrip("\\/")
+    rel = os.path.normcase(path)[len(root_n):].strip("\\/")
+    parts = [p.lower() for p in rel.replace("\\", "/").split("/") if p]
+    at_drive_top = os.path.dirname(root.rstrip("\\/") + os.sep) == root.rstrip("\\/") + os.sep
+    for i, part in enumerate(parts):
+        if part in SKIP_DIRS or part.startswith("."):
+            return True
+        if i == 0 and at_drive_top and part in ROOT_SKIP_DIRS:
+            return True
+    return False
+
+
 def add_folder(con, path):
     """Add a folder. Returns a message for the user, or None on success.
-    A folder inside an existing one is refused; existing folders inside the
-    new one are merged into it (their files are kept)."""
+    A folder inside an existing one is refused, and existing folders inside
+    the new one are merged into it (their files are kept). The exception is
+    a folder that the scan of its parent would skip (for example OneNote's
+    folder under AppData): that one stays a folder of its own."""
     path = os.path.normpath(os.path.abspath(path))
     rows = con.execute("SELECT id, path FROM folders").fetchall()
     for fid, p in rows:
         if os.path.normcase(p) == os.path.normcase(path):
             return "התיקייה כבר נמצאת במאגר."
-        if _under(os.path.normcase(path), [os.path.normcase(p)]):
+        if (_under(os.path.normcase(path), [os.path.normcase(p)])
+                and not skipped_inside(p, path)):
             return f"התיקייה כבר כלולה בתיקייה שבמאגר:\n{p}"
     cur = con.execute("INSERT INTO folders(path) VALUES(?)", (path,))
     new_id = cur.lastrowid
     for fid, p in rows:
-        if _under(os.path.normcase(p), [os.path.normcase(path)]):
+        if (_under(os.path.normcase(p), [os.path.normcase(path)])
+                and not skipped_inside(path, p)):
             con.execute("UPDATE files SET folder_id=? WHERE folder_id=?", (new_id, fid))
             con.execute("DELETE FROM folders WHERE id=?", (fid,))
     con.commit()
@@ -461,7 +481,14 @@ class Indexer:
 
     def _store(self, con, path, meta, payload, err):
         fid, mtime, size, ext = meta
-        row = con.execute("SELECT id FROM files WHERE path=?", (path,)).fetchone()
+        row = con.execute("SELECT id, text IS NOT NULL FROM files WHERE path=?",
+                          (path,)).fetchone()
+        if payload is None and row and row[1]:
+            # The file was read before and cannot be read now (half written,
+            # locked, damaged). Keep what we have, so it stays searchable,
+            # and try again at the next update (mtime -1 never matches).
+            con.execute("UPDATE files SET error=?, mtime=-1 WHERE id=?", (err, row[0]))
+            return
         if row:
             con.execute("DELETE FROM postings WHERE file_id=?", (row[0],))
         if payload is None:

@@ -29,9 +29,22 @@ def _kind(c):
         return "EN"
     if c.isalpha():
         return "L"
-    if unicodedata.combining(c):
-        return "M"
+    if unicodedata.category(c) in ("Mn", "Me") or c == "\u200d":
+        return "M"   # any other mark, and the joiner inside emoji
+    if c == "\u200f":
+        return "R"   # right-to-left mark
+    if c == "\u200e":
+        return "L"   # left-to-right mark
     return "N"
+
+
+_CONTROLS = dict.fromkeys(map(ord, "\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069"))
+
+
+def strip_controls(text):
+    """Remove direction-control characters that came with the text (in a
+    file name, say); they would break the marking we add ourselves."""
+    return text.translate(_CONTROLS)
 
 
 def is_rtl_paragraph(text):
@@ -59,6 +72,15 @@ def bidi_levels(text, rtl=False):
     for i in range(1, n - 1):
         if kinds[i] == "N" and text[i] in _NUM_SEP and kinds[i - 1] == kinds[i + 1] == "EN":
             kinds[i] = "EN"
+    # a percent or currency sign next to a number belongs to it: 50%, ₪100
+    for i in range(n):
+        if kinds[i] == "N" and unicodedata.bidirectional(text[i]) == "ET":
+            j = i
+            while j < n and kinds[j] == "N" and unicodedata.bidirectional(text[j]) == "ET":
+                j += 1
+            if (i and kinds[i - 1] == "EN") or (j < n and kinds[j] == "EN"):
+                for k in range(i, j):
+                    kinds[k] = "EN"
     # numbers continue the direction of the last letter before them
     strong = base
     for i, k in enumerate(kinds):
@@ -162,8 +184,13 @@ def cursor_offsets(text, measure):
         return [0]
     levels = bidi_levels(text)
     order = visual_order(levels)
-    visual = "".join(text[i] for i in order)
-    edge = [measure(visual[:k]) for k in range(n + 1)]
+    # each letter is measured once (measuring every prefix gets slow on long text)
+    edge, widths = [0], {}
+    for i in order:
+        c = text[i]
+        if c not in widths:
+            widths[c] = measure(c)
+        edge.append(edge[-1] + widths[c])
     slot = {logical: k for k, logical in enumerate(order)}
     out = []
     for i in range(n + 1):

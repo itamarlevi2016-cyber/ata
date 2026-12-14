@@ -184,6 +184,43 @@ def test_nested_folders(tmp_path):
     assert add_folder(con, str(tmp_path / "a")) is None              # merges b
     assert [r[0] for r in con.execute("SELECT path FROM folders")] == [str(tmp_path / "a")]
     assert add_folder(con, str(tmp_path / "a" / "b")) is not None    # inside a
+    # a folder that the scan of its parent skips stays a folder of its own
+    hidden = tmp_path / "a" / "AppData" / "Local" / "OneNote"
+    hidden.mkdir(parents=True)
+    (hidden / "n.txt").write_text("מחברת נסתרת", encoding="utf-8")
+    assert add_folder(con, str(hidden)) is None
+    dbfile = con.execute("PRAGMA database_list").fetchone()[2]
+    Indexer(dbfile, workers=1).run()
+    assert len(se.run_search(con, "נסתרת")[0]) == 1
+    # adding a parent above both keeps the skipped one separate, and its files
+    assert add_folder(con, str(tmp_path)) is None
+    assert sorted(r[0] for r in con.execute("SELECT path FROM folders")) == [
+        str(tmp_path), str(hidden)]
+    Indexer(dbfile, workers=1).run()
+    Indexer(dbfile, workers=1).run()
+    assert len(se.run_search(con, "נסתרת")[0]) == 1
+
+
+def test_failed_reread_keeps_old_text(tmp_path, monkeypatch):
+    f = tmp_path / "doc.docx"
+    import docx
+    d = docx.Document()
+    d.add_paragraph("טקסט שנקרא בהצלחה")
+    d.save(str(f))
+    dbfile = str(tmp_path / "i.db")
+    con = connect(dbfile)
+    add_folder(con, str(tmp_path))
+    Indexer(dbfile, workers=1).run()
+    assert len(se.run_search(con, "בהצלחה")[0]) == 1
+    good = f.read_bytes()
+    f.write_bytes(good[:200])                      # half-written file
+    res = Indexer(dbfile, workers=1).run()
+    assert res["errors"] == 1
+    assert len(se.run_search(con, "בהצלחה")[0]) == 1   # still searchable
+    f.write_bytes(good)                            # complete again
+    os.utime(f, (1, 1_900_000_000))
+    assert Indexer(dbfile, workers=1).run()["errors"] == 0
+    assert con.execute("SELECT error FROM files").fetchone()[0] is None
 
 
 def test_query_punctuation_splits_like_index(db):
@@ -306,9 +343,10 @@ def test_open_at_place(tmp_path):
 
     t = "שורה ראשונה\nויאמר משה אל העם לאמר זכור את היום הזה אשר יצאתם ממצרים\nשורה"
     a = t.index("משה")
-    passage, word = opener.find_strings(t, a, a + 10, a + 3)
+    passage, few, word = opener.find_strings(t, a, a + 10, a + 3)
     assert word == "משה" and passage.startswith("משה אל העם") and "\n" not in passage
-    assert opener.find_strings("a^b c", 0, 5, 3) == ("a^^b c", "a^^b")
+    assert few == "משה אל העם"
+    assert opener.find_strings("a^b c", 0, 5, 3) == ("a^^b c", "a^^b c", "a^^b")
 
 
 def test_onenote_section(tmp_path):
@@ -377,3 +415,27 @@ def test_screen_order_of_mixed_lines():
     assert v == "א" + "רָ" + "בָּ"
     assert is_rtl_paragraph('(1) שלום') and not is_rtl_paragraph("Hello שלום")
     assert to_visual("", True) == ("", [])
+    # percent and currency signs stay on their side of the number
+    assert to_visual("מחיר: 50% הנחה", True)[0] == "החנה 50% :ריחמ"
+    assert to_visual("עולה ₪100 בלבד", True)[0] == "דבלב ₪100 הלוע"
+
+
+def test_onenote_scan_is_bounded(tmp_path):
+    """A file full of the text marker must not take minutes."""
+    import struct
+    path = tmp_path / "bad.one"
+    path.write_bytes(struct.pack("<I", 0x1C001C22) * 300_000)
+    t0 = time.time()
+    ex.extract(str(path))
+    assert time.time() - t0 < 20
+
+
+def test_name_search_respects_excluded_words(tmp_path):
+    (tmp_path / "דוח סופי.txt").write_text("א", encoding="utf-8")
+    (tmp_path / "דוח טיוטה.txt").write_text("א", encoding="utf-8")
+    dbfile = str(tmp_path / "i.db")
+    con = connect(dbfile)
+    add_folder(con, str(tmp_path))
+    Indexer(dbfile, workers=1).run()
+    res, _, _ = se.run_search(con, "דוח -טיוטה", in_names=True)
+    assert [os.path.basename(r.path) for r in res] == ["דוח סופי.txt"]

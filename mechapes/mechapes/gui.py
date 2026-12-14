@@ -16,7 +16,7 @@ from . import __version__
 from . import opener
 from . import search as se
 from .extract import TYPE_GROUPS
-from .bidi import LRO, PDF, is_rtl_paragraph, to_visual
+from .bidi import LRO, PDF, is_rtl_paragraph, strip_controls, to_visual
 from .rtlentry import RtlEntry, ctrl_key
 from .index import (Indexer, add_folder, computer_roots, connect, load_file_text,
                     onenote_folders, remove_folder)
@@ -36,7 +36,7 @@ HELP_TEXT = """איך מחפשים
    *      כל רצף אותיות.  לדוגמה:  ירושל*
    ?      אות אחת בדיוק.   לדוגמה:  כ?ב
    |      אחת מכמה אפשרויות (בלי רווח).  לדוגמה:  משה|אהרן
-   -מילה  קבצים שלא מופיעה בהם המילה.  לדוגמה:  -טיוטה
+   -מילה  קבצים שהמילה לא מופיעה בהם.  לדוגמה:  -טיוטה
 
 תיבות הסימון שמתחת:
 • אותיות שימוש: "ספר" ימצא גם "והספר", "בספר", "שבספר".
@@ -50,7 +50,12 @@ HELP_TEXT = """איך מחפשים
 מציג את כל המסמך עם מעבר בין ההתאמות (הבא / הקודם, או F4),
 ו"כל התוצאות" מציג קטעים מכל הקבצים ברצף.
 
-"חפש ב": אפשר לחפש בכל המאגר, או להתמקד בתיקייה אחת.
+העתקה מאזור התצוגה: גוררים על כמה שורות ולוחצים Ctrl+C (או לחיצה ימנית).
+הבחירה היא לפי שורות שלמות.
+
+"חפש ב": אפשר לחפש בכל המאגר, או להתמקד בתיקייה אחת (הכפתור "…").
+"סוג הקובץ": אפשר להגביל את החיפוש ל-Word, PDF, OneNote ועוד.
+מקשים: Esc מנקה את החיפוש, F5 מעדכן את המאגר, Ctrl+F חוזר לשורת החיפוש.
 לחיצה כפולה על תוצאה פותחת את הקובץ. לחיצה ימנית: אפשרויות נוספות.
 """
 
@@ -73,11 +78,19 @@ def screen(text):
     draws a label as a left-to-right line, which misplaces numbers and
     punctuation in Hebrew sentences; this fixes the order line by line."""
     out = []
-    for line in str(text).split("\n"):
+    for line in strip_controls(str(text)).split("\n"):
         if is_rtl_paragraph(line):
             line = LRO + to_visual(line, True)[0] + PDF
         out.append(line)
     return "\n".join(out)
+
+
+def screen_path(path):
+    """A folder path for a label: the folders stay in their order (drive
+    first), and each Hebrew folder name reads correctly."""
+    parts = re.split(r"([\\/])", strip_controls(path))
+    return LRO + "".join(to_visual(p, True)[0] if is_rtl_paragraph(p) else p
+                         for p in parts) + PDF
 
 
 def single_instance():
@@ -146,11 +159,22 @@ class App:
             except OSError:
                 pass
         self.settings_path = os.path.join(self.dir, "settings.json")
-        self.con = connect(self.db_path)
+        try:
+            self.con = connect(self.db_path)
+        except sqlite3.DatabaseError:
+            # the index file is damaged: put it aside and start a new one
+            for ext in ("", "-wal", "-shm"):
+                if os.path.exists(self.db_path + ext):
+                    os.replace(self.db_path + ext, self.db_path + ".damaged" + ext)
+            self.con = connect(self.db_path)
+            self.root.after(800, lambda: messagebox.showwarning(APP_NAME, (
+                "קובץ המאגר היה פגום ולכן נוצר מאגר חדש.\n"
+                "הקבצים ייקראו מחדש (תפריט \"תיקיות\").")))
         self.settings = self._load_settings()
         self.msgs = queue.Queue()
         self.index_thread = None
         self.rerun_pending = False
+        self.pending_adds = []
         self.cancel_event = threading.Event()
         self.results = []
         self.current_query = None
@@ -166,8 +190,12 @@ class App:
         w = min(sw - 40, max(900, int(sw * 0.62)))
         h = min(sh - 100, max(520, int(sh * 0.58)))
         default = f"{w}x{h}+{(sw - w) // 2}+{max(0, (sh - h) // 2 - 30)}"
-        root.geometry(self.settings.get("window", default))
-        root.minsize(560, 360)
+        saved = self.settings.get("window", default)
+        m = re.search(r"\+(-?\d+)\+(-?\d+)$", saved)
+        if not m or not (-50 < int(m.group(1)) < sw - 100 and -50 < int(m.group(2)) < sh - 100):
+            saved = default   # saved position is off the screen (e.g. another monitor)
+        root.geometry(saved)
+        root.minsize(820, 440)
         self._build_ui()
         self._build_menu()
         self.refresh_folders()
@@ -373,7 +401,8 @@ class App:
         if self.show_preview.get():
             self.panes.add(self.snip_frame, weight=3)
 
-        self.root.bind("<Control-f>", lambda e: self._focus_entry())
+        self.root.bind("<Control-KeyPress>", lambda e: self._focus_entry()
+                       if ctrl_key(e) == "f" else None)
         self.root.bind("<F3>", lambda e: self._focus_entry())
         self.root.bind("<F5>", lambda e: self.update_index())
         self._mode_picked()
@@ -502,10 +531,20 @@ class App:
             self.root.after_cancel(self.typing_job)
         text = self.query.get().strip()
         if len(text) < 2:
+            self._drop_running_search()   # its results must not come back
             if not text:
                 self._show_hint()
             return
         self.typing_job = self.root.after(350, lambda: self.do_search(quiet=True))
+
+    def _drop_running_search(self):
+        self.search_seq += 1
+        old = getattr(self, "search_con", None)
+        if old is not None:
+            try:
+                old.interrupt()
+            except Exception:  # noqa: BLE001 - already closed
+                pass
 
     def _toggle_preview(self):
         if self.show_preview.get():
@@ -580,13 +619,28 @@ class App:
         self._options_changed()
 
     def _add(self, path):
-        msg = add_folder(self.con, path)
-        if msg:
-            messagebox.showinfo(APP_NAME, msg)
-            return False
+        """Add one folder (now, or when the running update ends)."""
+        return bool(self._add_many([path], tell=True))
+
+    def _add_many(self, paths, tell=False):
+        """Add folders to the index. While an update is running they wait
+        for it to end, because the update works with the list of folders it
+        started with. Returns the folders that were added (or queued)."""
+        if self.index_thread and self.index_thread.is_alive():
+            self.pending_adds += [p for p in paths if p not in self.pending_adds]
+            self._say("התיקייה תתווסף כשהעדכון הנוכחי יסתיים.")
+            return list(paths)
+        added = []
+        for path in paths:
+            msg = add_folder(self.con, path)
+            if msg is None:
+                added.append(path)
+            elif tell:
+                messagebox.showinfo(APP_NAME, msg)
         self.refresh_folders()
-        self.update_index()
-        return True
+        if added:
+            self.update_index()
+        return added
 
     def add_folder(self):
         path = filedialog.askdirectory(title="בחר תיקייה להוספה למאגר")
@@ -601,12 +655,10 @@ class App:
                 "הקריאה הראשונה של כל הקבצים יכולה לקחת זמן רב (אפילו שעות),\n"
                 "והמאגר יתפוס מקום בדיסק. אפשר לחפש כבר תוך כדי הקריאה,\n"
                 "ואפשר לעצור ולהמשיך בפעם אחרת.\n"
-                "תיקיות המערכת של Windows והתוכנות המותקנות מדולגות."):
+                "תיקיות המערכת של Windows, התוכנות המותקנות, AppData ותיקיות\n"
+                "מוסתרות מדולגות. את מחברות OneNote מוסיפים בנפרד, בתפריט \"תיקיות\"."):
             return
-        for r in roots:
-            add_folder(self.con, r)  # folders already inside are merged
-        self.refresh_folders()
-        self.update_index()
+        self._add_many(roots)  # folders already inside are merged
 
     def add_onenote(self):
         folders = onenote_folders()
@@ -618,13 +670,16 @@ class App:
                 "(בתוכנת OneNote: קובץ ← אפשרויות ← שמירה וגיבוי).\n"
                 "אם המחברות שלך בתיקייה אחרת, אפשר להוסיף אותה ב\"הוסף תיקייה…\"."))
             return
-        added = [f for f in folders if add_folder(self.con, f) is None]
-        self.refresh_folders()
+        known = {os.path.normcase(p) for _, p in self.folder_rows()}
+        new = [f for f in folders if os.path.normcase(f) not in known]
+        added = self._add_many(new)
         if added:
-            self.update_index()
             messagebox.showinfo(APP_NAME, "נוספו למאגר:\n\n" + "\n".join(added) + (
                 "\n\nמחברות ששמורות ב-OneDrive נקראות מהגיבוי האוטומטי של OneNote,\n"
                 "ולכן שינויים מהימים האחרונים עשויים להופיע רק אחרי הגיבוי הבא."))
+        elif new:
+            messagebox.showinfo(APP_NAME, "התיקיות האלה כבר כלולות בתיקייה אחרת שבמאגר:\n\n"
+                                + "\n".join(new))
         else:
             messagebox.showinfo(APP_NAME, "מחברות OneNote כבר נמצאות במאגר:\n\n"
                                 + "\n".join(folders))
@@ -704,6 +759,8 @@ class App:
                 parent=self.folders_win):
             remove_folder(self.con, f[0])
             self.refresh_folders()
+            if self.query.get().strip():
+                self.do_search(quiet=True)
 
     def rebuild_folder(self):
         if self.busy():
@@ -765,10 +822,12 @@ class App:
                     self.cancel_btn.pack_forget()
                     self.refresh_folders()
                     if data.get("cancelled"):
-                        msg = "העדכון נעצר. אפשר להמשיך אותו מתפריט \"תיקיות\"."
+                        msg = ("העדכון נעצר. אפשר להמשיך אותו בתפריט \"תיקיות\" ← "
+                               "\"עדכן את המאגר עכשיו\" (F5).")
                     else:
-                        msg = (f"המאגר מעודכן: {data.get('indexed', 0):,} קבצים נקראו"
-                               f", {data.get('removed', 0):,} הוסרו")
+                        msg = f"המאגר מעודכן: {data.get('indexed', 0):,} קבצים נקראו"
+                        if data.get("removed"):
+                            msg += f", {data['removed']:,} קבצים שנמחקו מהדיסק הוסרו"
                         if data.get("errors"):
                             msg += f", {data['errors']:,} לא נקראו"
                         if data.get("cloud"):
@@ -776,11 +835,20 @@ class App:
                         if data.get("offline"):
                             msg += " | לא נמצאו (כונן מנותק?): " + ", ".join(data["offline"])
                     self._say(msg)
-                    if self.rerun_pending and not data.get("cancelled"):
-                        self.rerun_pending = False
+                    again, self.rerun_pending = self.rerun_pending, False
+                    waiting, self.pending_adds = self.pending_adds, []
+                    if data.get("cancelled"):
+                        self.pending_adds = waiting      # keep them for the next update
+                    elif waiting:
+                        if not self._add_many(waiting) and again:
+                            self.update_index()
+                    elif again:
                         self.update_index()
-                    elif self.query.get().strip() and data.get("indexed"):
-                        self.do_search(quiet=True)  # show the newly read files
+                    elif self.query.get().strip() and (data.get("indexed") or data.get("removed")):
+                        # show what changed, and stay on the file being viewed
+                        r = self.selected_result()
+                        self._keep_path = r.path if r else None
+                        self.do_search(quiet=True)
                 elif kind == "error":
                     last_progress = None
                     self.progress.pack_forget()
@@ -858,6 +926,8 @@ class App:
                       path_prefix="" if place == ALL_PLACES else place)
         self.search_seq += 1
         seq = self.search_seq
+        self.root.after(500, lambda: self._say("מחפש…")
+                        if seq == self.search_seq and seq != self.shown_seq else None)
         old = getattr(self, "search_con", None)
         if old is not None:
             try:
@@ -887,6 +957,7 @@ class App:
     def show_results(self, seq, res, err, elapsed):
         if seq != self.search_seq:
             return  # an older search; a newer one is on its way
+        self.shown_seq = seq
         if err:
             self._show_hint(err)
             self._say(err)
@@ -899,8 +970,17 @@ class App:
             return
         if not results:
             tip = "לא נמצאו קבצים מתאימים."
-            if self.mode.get() != se.MODE_ALL:
+            limits = []
+            if self.type_filter.get() != ALL_TYPES:
+                limits.append(f"סוג הקובץ: {self.type_filter.get()}")
+            if self.place.get() != ALL_PLACES:
+                limits.append(f"חפש ב: {self.place.get()}")
+            if limits:
+                tip += "\nהחיפוש מוגבל כרגע ל: " + " , ".join(limits)
+            if self.mode.get() == se.MODE_NEAR:
                 tip += "\nאפשר להגדיל את מספר המילים שביניהן, או לבחור \"בכל מקום בקובץ\"."
+            elif self.mode.get() == se.MODE_PHRASE:
+                tip += "\nאפשר לנסות \"מילים קרובות\" או \"בכל מקום בקובץ\"."
             self._show_hint(tip)
             self._say("0 קבצים")
             return
@@ -918,10 +998,15 @@ class App:
         if len(results) >= se.MAX_RESULTS:
             self.result_note += " (מוצגים הראשונים בלבד, כדאי לצמצם את החיפוש)"
         self._say(self.result_note)
-        self.tree.selection_set("0")
-        self.tree.focus("0")
+        keep, self._keep_path = self._keep_path, None
+        row = next((str(i) for i, r in enumerate(results) if r.path == keep), "0")
+        self.tree.selection_set(row)
+        self.tree.focus(row)
+        self.tree.see(row)
 
     result_note = ""
+    _keep_path = None
+    shown_seq = 0
     index_note = ""
 
     def sort_by(self, col):
@@ -934,10 +1019,15 @@ class App:
                "modified": lambda r: r.mtime}[col]
         rev = getattr(self, "_sort_state", None) == (col, False)
         self._sort_state = (col, rev)
+        current = self.selected_result()
         self.results.sort(key=key, reverse=rev)
         self._all_for = None
         self.tree.delete(*self.tree.get_children())
         self._fill_tree()
+        if current is not None:
+            row = str(self.results.index(current))
+            self.tree.selection_set(row)
+            self.tree.see(row)
 
     def _fill_tree(self):
         group_of = {ext: g for g, exts in TYPE_GROUPS.items() if g in TYPE_COLORS
@@ -948,7 +1038,7 @@ class App:
             tag = group_of.get(os.path.splitext(name)[1].lower(), "")
             self.tree.insert("", "end", iid=str(i), tags=(tag,), values=(
                 time.strftime("%d/%m/%Y %H:%M", time.localtime(r.mtime)),
-                human_size(r.size), hits, folder, screen(name)))
+                human_size(r.size), hits, screen_path(folder), screen(name)))
 
     def selected_result(self):
         sel = self.tree.selection()
@@ -972,7 +1062,7 @@ class App:
         if not r or not self.show_preview.get():
             return
         view = self.view.get()
-        self.snip_title.configure(text=r.path)
+        self.snip_title.configure(text=screen_path(r.path))
         if view == "all":
             if getattr(self, "_all_for", None) is not self.results:
                 self._render_all()
@@ -1010,6 +1100,7 @@ class App:
     def _put_line(self, logical, ranges, rtl, base_tags):
         """One line on screen. The text is put in screen order by us and
         marked so that Windows draws it exactly so (see bidi.py)."""
+        logical = strip_controls(logical)
         visual, order = to_visual(logical, rtl)
         tag_at = {}
         for a, b, tags in ranges:
@@ -1068,7 +1159,7 @@ class App:
                 if hls[i][0] >= a and hls[i][1] <= b:
                     mine.append((hls[i][0] - a, hls[i][1] - a, hls[i][2]))
                 i += 1
-            para = para.replace("\t", " ").replace("\r", "")
+            para = para.replace("\t", " ").replace("\r", " ")   # same length: keeps positions
             if not para.strip():
                 if not blank:
                     self.snip.insert("end", "\n", "gap")
@@ -1148,6 +1239,12 @@ class App:
             tokens.append((s[a:b], ("hit", extra) if extra else ("hit",)))
             pos = b
         tokens += [(w, ()) for w in _WORDS_RE.findall(s[pos:])]
+        # a "word" wider than the pane (a long link, text without spaces)
+        # is cut into pieces that fit
+        limit = max(20, int(width / max(1, self.font_norm.measure("מ"))) - 2)
+        if any(len(t) > limit for t, _ in tokens):
+            tokens = [(t[i:i + limit], tags) for t, tags in tokens
+                      for i in range(0, len(t), limit)]
         lines, cur, cur_w = [], [], 0
         cache = self._measure
         for text, tags in tokens:
@@ -1280,7 +1377,8 @@ class App:
                 if note:
                     self.msgs.put(("note", note))
             except OSError as e:
-                self.msgs.put(("open_error", f"לא ניתן לפתוח:\n{path}\n\n{e}"))
+                self.msgs.put(("open_error", "לא ניתן לפתוח את הקובץ. ייתכן שהוא נמחק או "
+                               f"הועבר למקום אחר.\n\n{path}\n\n({e})"))
 
         threading.Thread(target=work, daemon=True).start()
 
@@ -1314,7 +1412,18 @@ class App:
             self.root.clipboard_append(r.path)
 
     def show_help(self):
-        messagebox.showinfo(f"{APP_NAME} {__version__} – עזרה", HELP_TEXT)
+        win = tk.Toplevel(self.root)
+        win.title(f"{APP_NAME} {__version__} – עזרה")
+        win.transient(self.root)
+        text = tk.Text(win, width=78, height=30, wrap="none", padx=14, pady=10,
+                       font=self.font_norm, relief="flat", background="#fbfbf8")
+        text.tag_configure("r", justify="right")
+        for line in HELP_TEXT.strip().split("\n"):
+            text.insert("end", screen(line) + "\n", "r")
+        text.configure(state="disabled")
+        text.pack(fill="both", expand=True)
+        ttk.Button(win, text="סגור", command=win.destroy).pack(pady=6)
+        win.bind("<Escape>", lambda e: win.destroy())
 
     def on_close(self):
         self.cancel_event.set()

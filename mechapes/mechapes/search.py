@@ -270,13 +270,16 @@ def _name_search(con, query, allowed):
     words = [[a for a in alts if a] for alts in words]
     if not all(words):
         return []
+    banned = [a.replace("*", "").replace("?", "") for s in query.excludes for a in s.alts]
+    banned = [a for a in banned if a]
     out = []
     # Every file is checked in Python, because names are compared without
     # niqqud and quote marks (רמב"ם = רמבם), which SQL LIKE cannot do.
     for fid, path, mtime, size, folder, ext in con.execute(
             "SELECT id, path, mtime, size, folder_id, ext FROM files"):
         name = normalize_word(os.path.basename(path))
-        if all(any(a in name for a in alts) for alts in words) and allowed(path, folder, ext):
+        if (all(any(a in name for a in alts) for alts in words)
+                and not any(b in name for b in banned) and allowed(path, folder, ext)):
             out.append(Result(fid, path, mtime, size, [], True))
     out.sort(key=lambda r: -r.mtime)
     return out

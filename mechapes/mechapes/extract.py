@@ -536,7 +536,8 @@ def _one_parse_set(data, pos, depth=0):
 def extract_one(path):
     with open(path, "rb") as f:
         data = f.read()
-    texts, seen, done = [], set(), set()
+    texts, seen, done, tried = [], set(), set(), set()
+    budget = 2_000_000   # parse attempts; a normal file needs a few thousand
     for wanted in _ONE_TEXT_IDS:
         needle = struct.pack("<I", wanted)
         hit = data.find(needle)
@@ -548,6 +549,12 @@ def extract_one(path):
                     break
                 if start in done:
                     break
+                if start in tried:
+                    continue
+                tried.add(start)
+                budget -= 1
+                if budget < 0:
+                    return "\n".join(texts)
                 parsed = _one_parse_set(data, start)
                 if parsed is None:
                     continue
